@@ -35,8 +35,9 @@
 
 Flutter 3.50.3 / Dart 3.14.3，JDK 17，Android SDK。
 
+在仓库根目录执行：
+
 ```powershell
-cd E:\Documents\默认项目\yiyu_app
 flutter pub get
 flutter analyze
 flutter build apk --release
