@@ -46,3 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Release APK 只在 GitHub Release 附件提供，不进 git
+/docs/*.apk
