@@ -1,0 +1,35 @@
+name: yiyu_app
+description: jusuiman（自用）
+publish_to: "none"
+version: 0.2.8+20
+
+environment:
+  sdk: ^3.9.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  shared_preferences: ^2.3.2
+  flutter_local_notifications: ^23.0.3
+  timezone: ^0.11.2
+  flutter_timezone: ^5.1.1
+  http: ^1.7.0
+
+dependency_overrides:
+  # 2.5.x 走 Pigeon JNI（原生 CMake），工程在中文路径下 NDK 构建会失败；2.4.29 是纯 Kotlin 的最后一个版本
+  shared_preferences_android: 2.4.28
+
+dev_dependencies:
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/img/
+    - assets/img/st/
+  fonts:
+    - family: NotoSerifSC
+      fonts:
+        - asset: assets/fonts/NotoSerifSC-Subset.ttf
