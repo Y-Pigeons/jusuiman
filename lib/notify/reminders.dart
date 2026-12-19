@@ -13,7 +13,7 @@ class Reminders {
   static final _plugin = FlutterLocalNotificationsPlugin();
   static bool _ready = false;
 
-  static const _channel = 'yiyu_remind';
+  static const _channel = 'jusuiman_remind';
   static const _nagMax = 10;
   static const _nagWindow = Duration(hours: 3);
 

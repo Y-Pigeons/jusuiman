@@ -13,9 +13,9 @@ import 'models.dart';
 /// 全部本地数据。存 SharedPreferences（一个 key 一坨 JSON），
 /// 先用着，等数据多了再换 SQLite。
 class Store extends ChangeNotifier {
-  static const _key = 'yiyu.db.v3';
-  static const _prefsKey = 'yiyu.prefs.v1';
-  static const _profileSinceKey = 'yiyu.profile.since.v1';
+  static const _key = 'jusuiman.db.v3';
+  static const _prefsKey = 'jusuiman.prefs.v1';
+  static const _profileSinceKey = 'jusuiman.profile.since.v1';
 
   late SharedPreferences _prefs;
 
@@ -1288,7 +1288,7 @@ class Store extends ChangeNotifier {
   /// 整份数据导出成一段文字（备份用）
   String exportBackup() {
     return jsonEncode({
-      'app': 'yiyu',
+      'app': 'jusuiman',
       'kind': 'backup',
       'version': 1,
       'exportedAt': DateTime.now().toIso8601String(),

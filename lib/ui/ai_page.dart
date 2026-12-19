@@ -28,9 +28,9 @@ class AiPage extends StatefulWidget {
 }
 
 class _AiPageState extends State<AiPage> {
-  static const _historyKey = 'yiyu.chat.v1';
-  static const _pendingKey = 'yiyu.ai.pending.v1';
-  static const _zipCountKey = 'yiyu.chat.zip.v1';
+  static const _historyKey = 'jusuiman.chat.v1';
+  static const _pendingKey = 'jusuiman.ai.pending.v1';
+  static const _zipCountKey = 'jusuiman.chat.zip.v1';
   final _input = TextEditingController();
   final _scroll = ScrollController();
   final List<Map<String, dynamic>> _messages = [];

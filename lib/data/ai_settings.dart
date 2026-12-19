@@ -7,13 +7,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// 橘岁满「脑子」的配置。
 ///
-/// 和网页版共用一个键名 `yiyu.ai.v1`，但原生版多存了 `mode` / `server`：
-/// 网页版是「本机服务端」的同源代理，原生 App 得知道电脑上的服务端地址。
+/// 本机键名 `jusuiman.ai.v1`，存了 `mode` / `server`：
 ///
 /// - proxy：走电脑上的 `node server/server.js`，Key 在 server/.env，不进手机
 /// - direct：直连 OpenAI 兼容接口，Key 存在这台手机上（只建议自己调试用）
 class AiSettings extends ChangeNotifier {
-  static const _key = 'yiyu.ai.v1';
+  static const _key = 'jusuiman.ai.v1';
 
   /// 常见 OpenAI 兼容服务的快捷预设；模型 ID 仍可手动填写。
   static const providers = <String, ({String base, String model, String note})>{

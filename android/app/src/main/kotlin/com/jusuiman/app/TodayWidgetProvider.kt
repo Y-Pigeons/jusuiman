@@ -1,4 +1,4 @@
-package com.yiyu.yiyu_app
+package com.jusuiman.app
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -14,7 +14,7 @@ import java.util.Calendar
 import java.util.Locale
 
 /**
- * 桌面小组件「一隅 · 今日」：只读本机 FlutterSharedPreferences 里的同一份数据，
+ * 桌面小组件「橘岁满 · 今日」：只读本机 FlutterSharedPreferences 里的同一份数据，
  * 显示今日待做 / 完成、接下来的两件事和本月支出。点一下打开 App。
  */
 class TodayWidgetProvider : AppWidgetProvider() {
@@ -28,7 +28,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
 
     companion object {
         private const val PREFS = "FlutterSharedPreferences"
-        private const val DB_KEY = "flutter.yiyu.db.v3"
+        private const val DB_KEY = "flutter.jusuiman.db.v3"
 
         fun updateAll(context: Context) {
             try {

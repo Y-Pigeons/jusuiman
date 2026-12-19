@@ -485,7 +485,7 @@ abstract final class YC {
   static const focusBtnInk = Color(0xFF37432F);
 }
 
-ThemeData yiyuTheme({bool dark = false}) {
+ThemeData jusuimanTheme({bool dark = false}) {
   final brightness = dark ? Brightness.dark : Brightness.light;
   final base = ThemeData(
     useMaterial3: true,

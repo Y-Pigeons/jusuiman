@@ -8,7 +8,7 @@ import 'theme/tokens.dart';
 import 'ui/app_shell.dart';
 import 'ui/widgets.dart';
 
-const _widgetChannel = MethodChannel('com.yiyu.yiyu_app/widget');
+const _widgetChannel = MethodChannel('com.jusuiman.app/widget');
 
 /// 让桌面小组件跟着本机数据刷新；没有小组件或平台不支持时静默跳过。
 Future<void> _refreshWidget() async {
@@ -34,11 +34,11 @@ Future<void> main() async {
   await Reminders.sync(store.tasks, store.today);
   _refreshWidget();
 
-  runApp(YiyuApp(store: store));
+  runApp(JusuimanApp(store: store));
 }
 
-class YiyuApp extends StatelessWidget {
-  const YiyuApp({super.key, required this.store});
+class JusuimanApp extends StatelessWidget {
+  const JusuimanApp({super.key, required this.store});
 
   final Store store;
 
@@ -50,7 +50,7 @@ class YiyuApp extends StatelessWidget {
         title: '橘岁满',
         debugShowCheckedModeBanner: false,
         navigatorKey: rootNavKey,
-        theme: yiyuTheme(dark: dark),
+        theme: jusuimanTheme(dark: dark),
         locale: const Locale('zh', 'CN'),
         supportedLocales: const [Locale('zh', 'CN')],
         localizationsDelegates: const [

@@ -1,4 +1,4 @@
-package com.yiyu.yiyu_app
+package com.jusuiman.app
 
 import android.content.Intent
 import android.net.Uri
@@ -19,8 +19,8 @@ import java.net.URL
 import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
-    private val methodChannelName = "com.yiyu.yiyu_app/app_updater"
-    private val progressChannelName = "com.yiyu.yiyu_app/app_updater_progress"
+    private val methodChannelName = "com.jusuiman.app/app_updater"
+    private val progressChannelName = "com.jusuiman.app/app_updater_progress"
     private val mainHandler = Handler(Looper.getMainLooper())
     private val downloadExecutor = Executors.newSingleThreadExecutor()
     @Volatile
@@ -34,7 +34,7 @@ class MainActivity : FlutterActivity() {
         ).setMethodCallHandler(::handleUpdaterCall)
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
-            "com.yiyu.yiyu_app/widget",
+            "com.jusuiman.app/widget",
         ).setMethodCallHandler { call, result ->
             if (call.method == "refresh") {
                 try {

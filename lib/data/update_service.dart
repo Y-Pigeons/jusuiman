@@ -6,11 +6,16 @@ import 'package:http/http.dart' as http;
 import '../app_info.dart';
 
 /// WorkBuddy 托管后把清单 URL 作为 dart-define 注入：
-/// --dart-define=YIYU_UPDATE_MANIFEST_URL=https://.../download/version.json?sharecode=...
-const _manifestUrl = String.fromEnvironment('YIYU_UPDATE_MANIFEST_URL');
+/// --dart-define=JUSUIMAN_UPDATE_MANIFEST_URL=https://.../download/version.json?sharecode=...
+/// 默认值兜底：即使构建时没带 dart-define，也指向线上清单，不会出现「还没配置」。
+const _manifestUrl = String.fromEnvironment(
+  'JUSUIMAN_UPDATE_MANIFEST_URL',
+  defaultValue:
+      'https://yiyu-app.app.workbuddy.host/download/flutter/version.json?sharecode=EJW6MYXC7B',
+);
 
-const _methodChannel = MethodChannel('com.yiyu.yiyu_app/app_updater');
-const _progressChannel = EventChannel('com.yiyu.yiyu_app/app_updater_progress');
+const _methodChannel = MethodChannel('com.jusuiman.app/app_updater');
+const _progressChannel = EventChannel('com.jusuiman.app/app_updater_progress');
 
 class UpdateManifest {
   const UpdateManifest({
@@ -74,7 +79,7 @@ abstract final class UpdateService {
   static Future<UpdateCheckResult> check() async {
     if (!configured) {
       throw const UpdateException(
-        '橘岁满的公网更新地址还没配置。托管站发布后，把清单地址写入 YIYU_UPDATE_MANIFEST_URL。',
+        '橘岁满的公网更新地址还没配置。托管站发布后，把清单地址写入 JUSUIMAN_UPDATE_MANIFEST_URL。',
       );
     }
 
