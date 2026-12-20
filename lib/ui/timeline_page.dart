@@ -5,6 +5,11 @@ import '../data/ledger.dart';
 import '../data/store.dart';
 import '../theme/tokens.dart';
 import '../util/time.dart';
+import 'important_days_page.dart';
+import 'life_records_page.dart';
+import 'ledger_sheets.dart';
+import 'memory_page.dart';
+import 'task_editor_sheet.dart';
 import 'widgets.dart';
 
 /// 一条时间线上的事件。
@@ -18,6 +23,7 @@ class _Event {
     required this.icon,
     required this.color,
     this.sort = 0,
+    this.onTap,
   });
 
   /// YYYY-MM-DD
@@ -33,14 +39,28 @@ class _Event {
 
   /// 同一天内排序用（毫秒），越大越靠前
   final int sort;
+
+  /// 点击跳转到原始记录
+  final VoidCallback? onTap;
 }
 
 /// 一条竖轴把日记、待办、日程、专注、日子、记账等全部串起来。
 /// 参考 Pendo 的 Timeline：往下滚就是过去的日子。
 class TimelinePage extends StatefulWidget {
-  const TimelinePage({super.key, required this.store});
+  const TimelinePage({
+    super.key,
+    required this.store,
+    required this.todayKey,
+    required this.onJumpFocus,
+  });
 
   final Store store;
+
+  /// 挂在「今天」日期头上的 key，供「回到今天」滚动定位
+  final GlobalKey todayKey;
+
+  /// 跳到成长页「专注」标签的回调
+  final VoidCallback onJumpFocus;
 
   @override
   State<TimelinePage> createState() => _TimelinePageState();
@@ -53,7 +73,7 @@ class _TimelinePageState extends State<TimelinePage> {
 
   @override
   Widget build(BuildContext context) {
-    final events = _collect(widget.store);
+    final events = _collect(context, widget.store);
     final kinds = <String>{_allKinds};
     for (final e in events) {
       kinds.add(e.kind);
@@ -79,7 +99,30 @@ class _TimelinePageState extends State<TimelinePage> {
       padding: const EdgeInsets.fromLTRB(20, 10, 20, 32),
       children: [
         _Intro(count: events.length, dayCount: groups.length),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
+        _BackToTodayBar(
+          onTap: () {
+            final ctx = widget.todayKey.currentContext;
+            if (ctx != null) {
+              Scrollable.ensureVisible(
+                ctx,
+                alignment: 0.12,
+                duration: const Duration(milliseconds: 420),
+                curve: Curves.easeOutCubic,
+              );
+            } else {
+              // 今天还没有记录，提示一下
+              HapticFeedback.selectionClick();
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('今天还是空的，写点什么就会出现在这里'),
+                  duration: Duration(seconds: 2),
+                ),
+              );
+            }
+          },
+        ),
+        const SizedBox(height: 10),
         _FilterBar(
           kinds: kinds.toList(),
           current: _filter,
@@ -123,6 +166,7 @@ class _TimelinePageState extends State<TimelinePage> {
 
     return [
       Padding(
+        key: day == today ? widget.todayKey : null,
         padding: const EdgeInsets.fromLTRB(2, 18, 2, 8),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -180,6 +224,7 @@ class _TimelinePageState extends State<TimelinePage> {
           YCard(
             padding: const EdgeInsets.fromLTRB(14, 11, 14, 12),
             radius: YC.rMd,
+            onTap: e.onTap,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -238,7 +283,7 @@ class _TimelinePageState extends State<TimelinePage> {
     );
   }
 
-  List<_Event> _collect(Store store) {
+  List<_Event> _collect(BuildContext context, Store store) {
     final out = <_Event>[];
 
     // 任务（完成 / 放下 也算，按完成时间或日期）
@@ -272,6 +317,7 @@ class _TimelinePageState extends State<TimelinePage> {
         icon: done ? Icons.check_circle_outline : Icons.radio_button_unchecked,
         color: done ? YC.sageDeep : YC.tabIdle,
         sort: sort,
+        onTap: () => showTaskEditor(context, store, task: t),
       ));
     }
 
@@ -312,6 +358,7 @@ class _TimelinePageState extends State<TimelinePage> {
         icon: icon,
         color: color,
         sort: created?.millisecondsSinceEpoch ?? _daySort(date, time),
+        onTap: () => openLifeRecords(context, store, kind: kind!, day: date),
       ));
     }
 
@@ -331,6 +378,7 @@ class _TimelinePageState extends State<TimelinePage> {
         icon: Icons.center_focus_strong_outlined,
         color: YC.lifeFocusInk,
         sort: s.startAt,
+        onTap: widget.onJumpFocus,
       ));
     }
 
@@ -356,6 +404,7 @@ class _TimelinePageState extends State<TimelinePage> {
         icon: Icons.cake_outlined,
         color: YC.apricot,
         sort: _daySort(date, '00:00'),
+        onTap: () => showImportantDayEditor(context, store, day: d),
       ));
     }
 
@@ -374,6 +423,7 @@ class _TimelinePageState extends State<TimelinePage> {
         icon: tx.type == 'expense' ? Icons.receipt_long_outlined : Icons.account_balance_wallet_outlined,
         color: tx.type == 'expense' ? YC.danger : YC.sageDeep,
         sort: _daySort(date, '') + (tx.createdAt > 0 ? 1 : 0),
+        onTap: () => showLedgerTxSheet(context, store, type: tx.type, existing: tx),
       ));
     }
 
@@ -390,6 +440,7 @@ class _TimelinePageState extends State<TimelinePage> {
         icon: Icons.psychology_outlined,
         color: YC.toneApricotInk,
         sort: created.millisecondsSinceEpoch,
+        onTap: () => showMemoryEditor(context, store, memory: m),
       ));
     }
 
@@ -469,6 +520,48 @@ class _Intro extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/* ---------------- 回到今天 ---------------- */
+
+class _BackToTodayBar extends StatelessWidget {
+  const _BackToTodayBar({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        decoration: BoxDecoration(
+          color: YC.card,
+          borderRadius: BorderRadius.circular(YC.rMd),
+          border: Border.all(color: YC.line),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.today_outlined, size: 15, color: YC.sageDeep),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                '回到今天',
+                style: TextStyle(fontSize: 12.5, color: YC.ink2),
+              ),
+            ),
+            Text('跳到最近的一天', style: TextStyle(fontSize: 10.5, color: YC.ink3)),
+            const SizedBox(width: 2),
+            Icon(Icons.arrow_forward_ios, size: 12, color: YC.ink3),
+          ],
+        ),
       ),
     );
   }

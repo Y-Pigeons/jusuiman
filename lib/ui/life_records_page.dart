@@ -12,6 +12,7 @@ Future<void> openLifeRecords(
   Store store, {
   String kind = 'all',
   bool startCompose = false,
+  String? day,
 }) {
   return Navigator.of(context).push(
     MaterialPageRoute(
@@ -19,6 +20,7 @@ Future<void> openLifeRecords(
         store: store,
         initialKind: kind,
         startCompose: startCompose,
+        initialDay: day,
       ),
     ),
   );
@@ -30,6 +32,7 @@ class LifeRecordsPage extends StatefulWidget {
     required this.store,
     this.initialKind = 'all',
     this.startCompose = false,
+    this.initialDay,
   });
 
   final Store store;
@@ -37,6 +40,9 @@ class LifeRecordsPage extends StatefulWidget {
 
   /// 进入后直接弹出「写一条」，用于首页快捷入口
   final bool startCompose;
+
+  /// 从时间线跳转时，定位到某一日（YYYY-MM-DD）
+  final String? initialDay;
 
   @override
   State<LifeRecordsPage> createState() => _LifeRecordsPageState();
@@ -56,6 +62,11 @@ class _LifeRecordsPageState extends State<LifeRecordsPage> {
     super.initState();
     final now = DateTime.now();
     _calMonth = DateTime(now.year, now.month, 1);
+    if (widget.initialDay != null && widget.initialDay!.length >= 10) {
+      _dayFilter = widget.initialDay!.substring(0, 10);
+      final d = DateTime.tryParse(_dayFilter!);
+      if (d != null) _calMonth = DateTime(d.year, d.month, 1);
+    }
     if (widget.startCompose) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _compose();

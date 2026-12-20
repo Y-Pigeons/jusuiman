@@ -421,7 +421,11 @@ class _MePageState extends State<MePage> {
             store: store,
             onTap: () => openLedger(context, store),
           ),
-          const SectionTitle('生活记录', trailing: '全部 ›'),
+          SectionTitle(
+            '生活记录',
+            trailing: '全部 ›',
+            onTrailing: () => openLifeRecords(context, store),
+          ),
           GridView.count(
             crossAxisCount: 3,
             shrinkWrap: true,

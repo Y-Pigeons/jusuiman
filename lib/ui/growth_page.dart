@@ -27,6 +27,7 @@ enum _GTab { habit, goal, focus, data, timeline }
 
 class _GrowthPageState extends State<GrowthPage> {
   _GTab _tab = _GTab.habit;
+  final _timelineTodayKey = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +59,11 @@ class _GrowthPageState extends State<GrowthPage> {
           else if (_tab == _GTab.data)
             GrowthDataView(store: store)
           else
-            TimelinePage(store: store),
+            TimelinePage(
+              store: store,
+              todayKey: _timelineTodayKey,
+              onJumpFocus: () => setState(() => _tab = _GTab.focus),
+            ),
         ],
       ),
     );
