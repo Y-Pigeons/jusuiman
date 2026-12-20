@@ -135,10 +135,7 @@ class _AiPageState extends State<AiPage> {
     if (p == null) return const [];
     if (p.stage == 'clarify') return const ['记成收入', '调成余额', '不记了'];
     if (p.stage == 'income_account' || p.stage == 'balance_account') {
-      return [
-        for (final a in _store.ledger.activeAccounts) a.name,
-        '不记了',
-      ];
+      return [for (final a in _store.ledger.activeAccounts) a.name, '不记了'];
     }
     return const [];
   }
@@ -215,10 +212,7 @@ class _AiPageState extends State<AiPage> {
         return;
       }
       final segment = rows
-          .map(
-            (m) =>
-                '${m['role'] == 'user' ? '用户' : '橘岁满'}：${m['content']}',
-          )
+          .map((m) => '${m['role'] == 'user' ? '用户' : '橘岁满'}：${m['content']}')
           .join('\n');
       final result = await AiSettings.I.chat([
         {
@@ -403,9 +397,15 @@ class _AiPageState extends State<AiPage> {
     final memoryBlock = mems.isEmpty
         ? ''
         : '\n橘岁满的记忆库（和这次聊天可能相关，自然参考即可；不要逐条复述，也不要主动翻旧账）：\n'
-            '${mems.map((m) => '- 【${m.categoryLabel}】${m.content}').join('\n')}\n';
+              '${mems.map((m) => '- 【${m.categoryLabel}】${m.content}').join('\n')}\n';
+    final companionGuidance = switch (AiSettings.I.companionMode) {
+      '倾听优先' => '先理解和回应用户的感受；除非用户主动要建议，否则不要急着给方案。',
+      '轻推一把' => '用户犹豫或卡住时，优先给一个很小、具体、现在能做的下一步，不施压。',
+      _ => '以温和陪伴为主；需要建议时给少量、可执行的选项，不催促。',
+    };
     return '''
-你是「橘岁满」，用户的橘岁满生活管理 App 里的橘白猫伙伴，温和、俏皮、可靠，称呼用户为人类或小隅。
+你是「橘岁满」，用户的生活管理伙伴。当前角色与语气：${AiSettings.I.persona}。
+当前陪伴模式：${AiSettings.I.companionMode}。$companionGuidance
 中文回复，简短自然，不说教、不责备；可以用“本猫”“喵～”，但不要每句话都卖萌。
 当前日期是 ${cnDate(now)}（${dayKey(now)}）。
 待办任务（仅供回答参考）：
@@ -421,7 +421,10 @@ $ledgerLines$memoryBlock
 
   /// 生成中文二元组，用来判断哪条记忆和这次聊天沾边。
   Set<String> _bigrams(String text) {
-    final clean = text.replaceAll(RegExp(r'[\s，。,.!！?？、：:;；~～（）()「」“”"\-—…]+'), '');
+    final clean = text.replaceAll(
+      RegExp(r'[\s，。,.!！?？、：:;；~～（）()「」“”"\-—…]+'),
+      '',
+    );
     final out = <String>{};
     for (var i = 0; i + 1 < clean.length; i++) {
       out.add(clean.substring(i, i + 2));
@@ -485,9 +488,7 @@ $ledgerLines$memoryBlock
           return c == cat;
         }).toList();
         if (group.isEmpty) continue;
-        buf.writeln(
-          '【${cat == 'rule' ? '规律' : (cat == 'sum' ? '摘要' : '偏好')}】',
-        );
+        buf.writeln('【${cat == 'rule' ? '规律' : (cat == 'sum' ? '摘要' : '偏好')}】');
         for (final m in group) {
           buf.writeln('- ${m.content}');
         }
@@ -504,14 +505,16 @@ $ledgerLines$memoryBlock
     if (add != null) {
       final content = add.group(1)!.trim();
       if (content.isEmpty) return '要本猫记住什么？直接说「记住……」。';
-      final category = RegExp(
-        r'(别叫我|称呼|叫我|我喜欢|我不喜欢|我讨厌|我爱吃|我爱|偏好|不要|别总|怕)',
-      ).hasMatch(content)
+      final category =
+          RegExp(
+            r'(别叫我|称呼|叫我|我喜欢|我不喜欢|我讨厌|我爱吃|我爱|偏好|不要|别总|怕)',
+          ).hasMatch(content)
           ? 'pref'
-          : (RegExp(r'(总是|通常|一般|往往|容易|每次|一到|上午|下午|晚上|早上|效率|规律|习惯|周末)')
-                  .hasMatch(content)
-              ? 'rule'
-              : 'pref');
+          : (RegExp(
+                  r'(总是|通常|一般|往往|容易|每次|一到|上午|下午|晚上|早上|效率|规律|习惯|周末)',
+                ).hasMatch(content)
+                ? 'rule'
+                : 'pref');
       final m = _store.addMemory(content, category: category, source: 'ai');
       if (m == null) return '这句话有点空，本猫没抓住重点，再说一次？';
       return '记住啦：${m.content}\n需要的时候本猫会照着来。想改或删，到「我的 → 橘岁满 → 记忆库」就行。';
@@ -610,7 +613,9 @@ $ledgerLines$memoryBlock
         day = today;
       } else if (RegExp(r'明年(?:底|年底|年末)').hasMatch(text)) {
         day = DateTime(now.year + 1, 12, 31);
-      } else if (RegExp(r'(?:今年底|今年年底|今年年末|本年底|本年年底|本年末|本年年末|年底|年末)').hasMatch(text)) {
+      } else if (RegExp(
+        r'(?:今年底|今年年底|今年年末|本年底|本年年底|本年末|本年年末|年底|年末)',
+      ).hasMatch(text)) {
         day = DateTime(now.year, 12, 31);
       } else if (RegExp(nextMonthEnd).hasMatch(text)) {
         day = DateTime(now.year, now.month + 2, 0);
@@ -656,18 +661,12 @@ $ledgerLines$memoryBlock
 
   String _normGoalName(String s) => s
       .toLowerCase()
-      .replaceAll(
-        RegExp(r"""[\s，。,.!！?？、：:;；~～「」『』“”"'（）()\-—…]"""),
-        '',
-      )
+      .replaceAll(RegExp(r"""[\s，。,.!！?？、：:;；~～「」『』“”"'（）()\-—…]"""), '')
       .trim();
 
   String _cleanGoalTarget(String s) {
     var t = s.trim();
-    t = t.replaceAll(
-      RegExp(r'(?:了|啦|吧|呀|哦|喔|呢|。|！|!)+$'),
-      '',
-    ).trim();
+    t = t.replaceAll(RegExp(r'(?:了|啦|吧|呀|哦|喔|呢|。|！|!)+$'), '').trim();
     t = t.replaceAll(RegExp(r'^(?:帮我|请|把|将|对于|关于)+'), '').trim();
     t = t.replaceAll(RegExp(r'^(?:这个|那个|该)?目标'), '').trim();
     t = t.replaceAll(RegExp(r'(?:这个|那个|它)?(?:的)?目标$'), '').trim();
@@ -683,7 +682,8 @@ $ledgerLines$memoryBlock
     final names = <String>{};
     void add(String s) {
       final n = _normGoalName(s);
-      if (n.isNotEmpty && !RegExp(r'^(?:这个|那个|该|它|它的|当前|我的)?目标?$').hasMatch(n)) {
+      if (n.isNotEmpty &&
+          !RegExp(r'^(?:这个|那个|该|它|它的|当前|我的)?目标?$').hasMatch(n)) {
         names.add(n);
       }
     }
@@ -762,18 +762,24 @@ $ledgerLines$memoryBlock
     if (text.isEmpty) return null;
 
     // 先看是不是在问目标（查询不能被当成新建）
-    if (RegExp(r'(?:目标|goals?).*(?:有哪些|是什么|有什么|列表|进度|到哪|完成了吗|怎么样)|^(?:我的|看看|查查|列出)目标').hasMatch(text) &&
+    if (RegExp(
+          r'(?:目标|goals?).*(?:有哪些|是什么|有什么|列表|进度|到哪|完成了吗|怎么样)|^(?:我的|看看|查查|列出)目标',
+        ).hasMatch(text) &&
         !RegExp(r'(添加|新建|创建|设|定|立|增加|加一个|改成|改为|改到|改回)').hasMatch(text)) {
       if (_store.goals.isEmpty) {
         return '你现在还没有目标呢。想立一个的话，跟本猫说「添加目标 xxx，截止到 12 月 31 日」就好。';
       }
-      final rows = _store.goals.map((g) {
-        final due = g.deadline.isEmpty ? '' : ' · 截止 ${_shortDate(g.deadline)}';
-        final p = g.structured
-            ? ' ${g.progress}/${g.target}${g.unit}'
-            : (g.progress > 0 ? ' 已推进 ${g.progress} 次' : '');
-        return '· ${g.title}$p$due';
-      }).join('\n');
+      final rows = _store.goals
+          .map((g) {
+            final due = g.deadline.isEmpty
+                ? ''
+                : ' · 截止 ${_shortDate(g.deadline)}';
+            final p = g.structured
+                ? ' ${g.progress}/${g.target}${g.unit}'
+                : (g.progress > 0 ? ' 已推进 ${g.progress} 次' : '');
+            return '· ${g.title}$p$due';
+          })
+          .join('\n');
       return '你现在的目标：\n$rows\n都在「成长 → 目标」里，能打卡、改截止、删掉。';
     }
 
@@ -791,7 +797,9 @@ $ledgerLines$memoryBlock
       var kind = 'free';
       var target = 0;
       var unit = '次';
-      final qty = RegExp(r'(\d{1,4})\s*(节|章|次|天|页|本|题|公里|km|遍)').firstMatch(body);
+      final qty = RegExp(
+        r'(\d{1,4})\s*(节|章|次|天|页|本|题|公里|km|遍)',
+      ).firstMatch(body);
       if (qty != null) {
         final n = int.tryParse(qty.group(1)!) ?? 0;
         if (n > 0 && n <= 10000) {
@@ -830,8 +838,8 @@ $ledgerLines$memoryBlock
     if (deadlineEdit != null) {
       final target = _cleanGoalTarget(deadlineEdit.group(1) ?? '');
       final dateText = deadlineEdit.group(2) ?? '';
-      final date = _parseGoalDeadline(dateText) ??
-          _parseDateAndTime(dateText).date;
+      final date =
+          _parseGoalDeadline(dateText) ?? _parseDateAndTime(dateText).date;
       if (date == null) {
         return '截止日期要写成具体哪一天哦，比如「${target.isEmpty ? '这个目标' : target}的截止日期改成 12月30日」。';
       }
@@ -851,7 +859,8 @@ $ledgerLines$memoryBlock
         final rightName = _cleanGoalTarget(right);
         final target = leftName.isNotEmpty ? leftName : rightName;
         final explicitGoal = RegExp(r'(目标|截止|到期|期限)').hasMatch(text);
-        final looksLikeGoal = leftName.isNotEmpty ||
+        final looksLikeGoal =
+            leftName.isNotEmpty ||
             RegExp(r'(目标|这个|该|它)').hasMatch(right) ||
             explicitGoal;
         if (looksLikeGoal) {
@@ -910,8 +919,9 @@ $ledgerLines$memoryBlock
     return best;
   }
 
-  String _shortDate(String date) =>
-      date.length >= 10 ? '${date.substring(5, 7)}-${date.substring(8, 10)}' : date;
+  String _shortDate(String date) => date.length >= 10
+      ? '${date.substring(5, 7)}-${date.substring(8, 10)}'
+      : date;
 
   String _fullDateLabel(String date) {
     if (date.length < 10) return date;
@@ -949,10 +959,7 @@ $ledgerLines$memoryBlock
       d = d.replaceAll(a.name, ' ');
     }
     d = d
-        .replaceAll(
-          RegExp(r'(?:微信支付|零钱|微信|银行卡|银行|储蓄卡|工资卡|现金|钱包|支付宝)'),
-          ' ',
-        )
+        .replaceAll(RegExp(r'(?:微信支付|零钱|微信|银行卡|银行|储蓄卡|工资卡|现金|钱包|支付宝)'), ' ')
         .replaceAll(
           RegExp(
             r'(?:帮我)?(?:记一笔收入|记一笔支出|记一笔|记个账|记账|记成收入|记成支出|记成|记入|记到|记在|收入|进账|入账|收到|支出|花了|花掉|消费|付了|调成余额|调余额|余额调成|余额改成|余额改为|余额调整|调整余额|改成|改为|调成|调到|调整|设成|设为|变成)',
@@ -965,16 +972,40 @@ $ledgerLines$memoryBlock
         .trim();
     final tokens = d
         .split(' ')
-        .map(
-          (w) => w.replaceFirst(RegExp(r'^(?:我的|我|这|那|刚才|刚刚|记到|记在)'), ''),
-        )
+        .map((w) => w.replaceFirst(RegExp(r'^(?:我的|我|这|那|刚才|刚刚|记到|记在)'), ''))
         .where(
           (w) =>
               w.isNotEmpty &&
               !const {
-                '到', '给', '用', '在', '把', '将', '从', '的', '了', '吧', '呀', '呢',
-                '啊', '是', '就', '先', '也', '都', '一下', '一下儿', '钱', '块', '元',
-                '块钱', '记', '当', '作', '当作', '算',
+                '到',
+                '给',
+                '用',
+                '在',
+                '把',
+                '将',
+                '从',
+                '的',
+                '了',
+                '吧',
+                '呀',
+                '呢',
+                '啊',
+                '是',
+                '就',
+                '先',
+                '也',
+                '都',
+                '一下',
+                '一下儿',
+                '钱',
+                '块',
+                '元',
+                '块钱',
+                '记',
+                '当',
+                '作',
+                '当作',
+                '算',
               }.contains(w),
         )
         .toList();
@@ -997,18 +1028,13 @@ $ledgerLines$memoryBlock
 
     if (_ledgerCancelRe.hasMatch(text)) {
       _updatePendingLedger(null);
-      return (
-        text: '好，这 ${formatMinor(p.amountMinor)} 先不记了。',
-        taskId: null,
-      );
+      return (text: '好，这 ${formatMinor(p.amountMinor)} 先不记了。', taskId: null);
     }
 
     final isOne = RegExp(
       r'^(?:1|一|①|收入|记成收入|记收入|记收入吧|收入吧|记成支出|支出|记一笔收入)$',
     ).hasMatch(compact);
-    final isTwo = RegExp(
-      r'^(?:2|二|②|余额|调余额|调成余额|改余额|余额吧)$',
-    ).hasMatch(compact);
+    final isTwo = RegExp(r'^(?:2|二|②|余额|调余额|调成余额|改余额|余额吧)$').hasMatch(compact);
 
     final accounts = _accountsInText(book, text);
     final picked = accounts.isNotEmpty
@@ -1021,8 +1047,7 @@ $ledgerLines$memoryBlock
     if (intent == null) {
       final hasBal =
           RegExp(r'(余额|调成|调到|调整|改成|改为|设成|设为|变成)').hasMatch(compact) &&
-          !RegExp(r'(收入|进账|记账|记一笔|记到|记在|记成|生活费|红包|工资)')
-              .hasMatch(compact);
+          !RegExp(r'(收入|进账|记账|记一笔|记到|记在|记成|生活费|红包|工资)').hasMatch(compact);
       final hasInc = RegExp(
         r'(收入|进账|入账|收到|红包|工资|生活费|记账|记一笔|记个账|记成|记到|记在|记入)',
       ).hasMatch(compact);
@@ -1183,7 +1208,9 @@ $ledgerLines$memoryBlock
       final isMonth = isPrevious || RegExp(r'(本月|这个月|这月)').hasMatch(text);
       if (isMonth) {
         final todayMonth = book.todayKey.substring(0, 7);
-        final month = isPrevious ? shiftLedgerMonth(todayMonth, -1) : todayMonth;
+        final month = isPrevious
+            ? shiftLedgerMonth(todayMonth, -1)
+            : todayMonth;
         final stats = book.monthStats(month);
         return '${monthLabelCn(month)}花了 ${formatMinor(stats.expenseMinor)}，共 ${stats.expenseCount} 笔'
             '${stats.refundMinor > 0 ? '，退款 ${formatMinor(stats.refundMinor)}' : ''}。'
@@ -1226,7 +1253,9 @@ $ledgerLines$memoryBlock
     }
 
     // 查询：预算还剩多少
-    if (RegExp(r'(预算|额度).*(剩|余|多少|还有)|(今天|今日|这期|本期).*(还能花|还能用)').hasMatch(text) &&
+    if (RegExp(
+          r'(预算|额度).*(剩|余|多少|还有)|(今天|今日|这期|本期).*(还能花|还能用)',
+        ).hasMatch(text) &&
         !RegExp(r'\d').hasMatch(text)) {
       final ov = book.overviewForToday();
       if (ov == null) {
@@ -1240,8 +1269,7 @@ $ledgerLines$memoryBlock
     // 查询：账户余额
     if (RegExp(r'(余额|账户|钱袋)').hasMatch(text) &&
         RegExp(r'(多少|还剩|还有|查|看看|看下|列表|总)').hasMatch(text) &&
-        !RegExp(r'(改成|改为|调到|调成|调整|变成|设成|设为|增加|减少|扣|转)')
-            .hasMatch(text)) {
+        !RegExp(r'(改成|改为|调到|调成|调整|变成|设成|设为|增加|减少|扣|转)').hasMatch(text)) {
       final mentioned = _accountsInText(book, text);
       final accounts = mentioned.isNotEmpty ? mentioned : book.activeAccounts;
       if (accounts.isEmpty) {
@@ -1258,8 +1286,7 @@ $ledgerLines$memoryBlock
     }
 
     // 查询：最近流水
-    if (!RegExp(r'(撤销|作废|删|改|调|退款|退了|退我|退回|转账|转给|转到|转出|余额)')
-            .hasMatch(text) &&
+    if (!RegExp(r'(撤销|作废|删|改|调|退款|退了|退我|退回|转账|转给|转到|转出|余额)').hasMatch(text) &&
         RegExp(
           r'最近.{0,3}(?:笔|流水|记账|交易)|(?:流水|记账记录|明细|账单)|(?:查|看看|看下).*(?:记账|流水|账单|交易)',
         ).hasMatch(text)) {
@@ -1321,10 +1348,7 @@ $ledgerLines$memoryBlock
           final accs = _accountsInText(book, body);
           final acc = accs.isNotEmpty ? accs.first : null;
           _updatePendingLedger(
-            _PendingLedger(
-              amountMinor: amount,
-              accountId: acc?.id,
-            ),
+            _PendingLedger(amountMinor: amount, accountId: acc?.id),
           );
           return '这 ${formatMinor(amount)} 想怎么记呀？\n'
               '· 记成收入（生活费、红包这类）\n'
@@ -1393,8 +1417,9 @@ $ledgerLines$memoryBlock
           tx,
           amountMinor: newAmount ?? tx.amountMinor,
           adjustmentMinor: tx.adjustmentAmountMinor,
-          description:
-              (newDesc == null || newDesc.isEmpty) ? tx.description : newDesc,
+          description: (newDesc == null || newDesc.isEmpty)
+              ? tx.description
+              : newDesc,
           date: tx.date,
           fromAccountId: tx.fromAccountId,
           toAccountId: tx.toAccountId,
@@ -1492,7 +1517,8 @@ $ledgerLines$memoryBlock
         return '${refundDesc.isEmpty ? '想给哪一笔退款？' : '没找到和「$refundDesc」有关的支出。'}'
             '可以说「退款 金额 原支出」。\n最近可退的支出：\n$hints';
       }
-      final remaining = original.amountMinor - book.activeRefundTotal(original.id);
+      final remaining =
+          original.amountMinor - book.activeRefundTotal(original.id);
       if (amount > remaining) {
         return '「${original.description}」最多还能退 ${formatMinor(remaining)}，不能退 ${formatMinor(amount)} 哦。';
       }
@@ -1516,8 +1542,7 @@ $ledgerLines$memoryBlock
     }
 
     // 账户间转账：从微信转 100 到银行卡 / 转账 100 到银行卡
-    final transferHint = RegExp(r'(转账|转给|转到|转入|转出|从.+转|转.+到)')
-        .hasMatch(body);
+    final transferHint = RegExp(r'(转账|转给|转到|转入|转出|从.+转|转.+到)').hasMatch(body);
     if (!asking &&
         transferHint &&
         !RegExp(r'(退款|退了|退我|退回|返现|余额)').hasMatch(body)) {
@@ -1687,8 +1712,7 @@ $ledgerLines$memoryBlock
     }
     if (kind == null) {
       // 买了 13 的塔斯汀 / 买奶茶 15 块：没有「花了」也按支出记
-      if (!asking &&
-          !RegExp(r'(任务|日程|习惯|目标|提醒|安排|记一下|记下)').hasMatch(text)) {
+      if (!asking && !RegExp(r'(任务|日程|习惯|目标|提醒|安排|记一下|记下)').hasMatch(text)) {
         final buy = RegExp(
           r'^(?:我|刚刚|刚才|顺路|又)?\s*(?:(?:用|刷|走)\S{1,6}\s*)?(?:买了?|购入了?|点了?|喝了?|吃了?)\s*(.+)$',
         ).firstMatch(body);
@@ -1704,7 +1728,9 @@ $ledgerLines$memoryBlock
           ).firstMatch(rest);
           if (lead != null &&
               (lead.group(2) != null ||
-                  RegExp(r'^\s*[¥￥]?\s*\d+(?:\.\d{1,2})?\s*的').hasMatch(rest))) {
+                  RegExp(
+                    r'^\s*[¥￥]?\s*\d+(?:\.\d{1,2})?\s*的',
+                  ).hasMatch(rest))) {
             amtText = lead.group(1);
             descPart = lead.group(3) ?? '';
           } else if (tail != null) {
@@ -1723,8 +1749,9 @@ $ledgerLines$memoryBlock
     }
     if (kind == null) {
       if (!asking &&
-          RegExp(r'(改|修改|调整).*(记账|账|流水|交易|支出|收入)|(记账|账|流水).*(改|修改)')
-              .hasMatch(text) &&
+          RegExp(
+            r'(改|修改|调整).*(记账|账|流水|交易|支出|收入)|(记账|账|流水).*(改|修改)',
+          ).hasMatch(text) &&
           RegExp(r'(记账|账|流水|交易|支出|收入)').hasMatch(text)) {
         return '本猫目前能直接改最近一笔的金额或描述，比如「把最近一笔金额改成 30」。'
             '其他改账（换账户、换分类、改日期）请到「我的 → 钱袋 → 明细」里点那笔编辑。';
@@ -1752,18 +1779,12 @@ $ledgerLines$memoryBlock
       desc = desc.replaceAll(a.name, ' ');
     }
     desc = desc
-        .replaceAll(
-          RegExp(r'(?:微信支付|零钱|微信|银行卡|银行|储蓄卡|工资卡|现金|钱包|支付宝)'),
-          ' ',
-        )
+        .replaceAll(RegExp(r'(?:微信支付|零钱|微信|银行卡|银行|储蓄卡|工资卡|现金|钱包|支付宝)'), ' ')
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
     desc = desc.replaceFirst(RegExp(r'^[的之]\s*'), '');
     // 买奶茶 15 块 → 去掉开头的量词
-    desc = desc.replaceFirst(
-      RegExp(r'^[杯个份瓶袋本张只件盒包双斤串碗盘碟条支根颗把套台部](?=.)'),
-      '',
-    );
+    desc = desc.replaceFirst(RegExp(r'^[杯个份瓶袋本张只件盒包双斤串碗盘碟条支根颗把套台部](?=.)'), '');
     if (desc.length > 40) desc = desc.substring(0, 40);
 
     final categoryId = _guessLedgerCategory(book, desc, kind);
@@ -1773,7 +1794,9 @@ $ledgerLines$memoryBlock
         ? mentionedAccs.last
         : book.defaultAccount;
     if (desc.isEmpty) {
-      desc = kind == 'expense' ? (categoryName ?? '支出') : (categoryName ?? '收入');
+      desc = kind == 'expense'
+          ? (categoryName ?? '支出')
+          : (categoryName ?? '收入');
     }
     try {
       final tx = kind == 'expense'
@@ -1837,7 +1860,10 @@ $ledgerLines$memoryBlock
     }
 
     final rules = <(String, String)>[
-      (r'(饭|餐|早|午|晚|夜宵|外卖|咖啡|奶茶|饮料|水果|零食|吃|喝|面|粉|火锅|烧烤|食堂|汉堡|塔斯汀|肯德基|麦当劳|华莱士|披萨|炸鸡|面包|蛋糕|包子|饺子|米线|麻辣烫|串)', '餐饮美食'),
+      (
+        r'(饭|餐|早|午|晚|夜宵|外卖|咖啡|奶茶|饮料|水果|零食|吃|喝|面|粉|火锅|烧烤|食堂|汉堡|塔斯汀|肯德基|麦当劳|华莱士|披萨|炸鸡|面包|蛋糕|包子|饺子|米线|麻辣烫|串)',
+        '餐饮美食',
+      ),
       (r'(地铁|公交|打车|滴滴|出租|火车|高铁|机票|车费|油费|停车|单车|交通)', '交通出行'),
       (r'(书|课|学习|考试|培训|教材|文具|报名)', '学习教育'),
       (r'(电影|游戏|娱乐|ktv|唱歌|演出|门票|会员|追剧)', '娱乐休闲'),
@@ -1894,7 +1920,8 @@ $ledgerLines$memoryBlock
         try {
           _store.ledger.voidTransaction(tx);
           return (
-            text: '撤销好了：${tx.typeLabel}「${tx.description}」${formatMinor(tx.amountMinor)}。记录还留着痕迹，但不再算进余额和预算。',
+            text:
+                '撤销好了：${tx.typeLabel}「${tx.description}」${formatMinor(tx.amountMinor)}。记录还留着痕迹，但不再算进余额和预算。',
             taskId: null,
           );
         } catch (e) {
@@ -1963,12 +1990,14 @@ $ledgerLines$memoryBlock
           task = open.isEmpty ? null : open.first;
         }
       } else {
-        task = _store.findTaskByText(target, openOnly: false) ??
+        task =
+            _store.findTaskByText(target, openOnly: false) ??
             _findTask(target, openOnly: false);
       }
       if (task == null) {
         return (
-          text: '本猫没找到「${target.isEmpty ? '要做的那件事' : target}」。'
+          text:
+              '本猫没找到「${target.isEmpty ? '要做的那件事' : target}」。'
               '告诉我任务名，或者先建一件？',
           taskId: null,
         );
@@ -1980,7 +2009,8 @@ $ledgerLines$memoryBlock
             '${i + 1}. ${task.steps[i]}',
         ].join('\n');
         return (
-          text: '「${task.title}」已经拆成 ${task.steps.length} 步啦：\n$rows\n'
+          text:
+              '「${task.title}」已经拆成 ${task.steps.length} 步啦：\n$rows\n'
               '想换掉的话，到任务详情里点「编辑任务」重拆。',
           taskId: task.id,
         );
@@ -1991,22 +2021,24 @@ $ledgerLines$memoryBlock
         for (var i = 0; i < steps.length; i++) '${i + 1}. ${steps[i]}',
       ].join('\n');
       return (
-        text: '好，把「${task.title}」拆成 ${steps.length} 步：\n$rows\n'
+        text:
+            '好，把「${task.title}」拆成 ${steps.length} 步：\n$rows\n'
             '先做第一步就行，做完在任务里点一下。',
         taskId: task.id,
       );
     }
 
     if (_isScheduleQuery(text)) {
-      final today = _store.tasks
-          .where(
-            (task) =>
-                task.date == _store.today &&
-                !task.isRepeatDef &&
-                !task.dropped,
-          )
-          .toList()
-        ..sort((a, b) => a.time.compareTo(b.time));
+      final today =
+          _store.tasks
+              .where(
+                (task) =>
+                    task.date == _store.today &&
+                    !task.isRepeatDef &&
+                    !task.dropped,
+              )
+              .toList()
+            ..sort((a, b) => a.time.compareTo(b.time));
       if (today.isEmpty) {
         return (text: '今天还没有排任务。要不要直接告诉本猫一件要做的事？', taskId: null);
       }
@@ -2207,8 +2239,7 @@ $ledgerLines$memoryBlock
     String text,
   ) {
     // 截止日期属于「目标」，不能当成任务安排来改。
-    if (RegExp(r'(截止日期|截止时间|截止日|到期日|到期时间|结束这个目标)')
-        .hasMatch(text)) {
+    if (RegExp(r'(截止日期|截止时间|截止日|到期日|到期时间|结束这个目标)').hasMatch(text)) {
       return null;
     }
     final match = RegExp(
@@ -2302,8 +2333,9 @@ $ledgerLines$memoryBlock
     if (!hasCommand && !hasTime && !hasDate) return null;
     // 目标是长期方向，不是日程任务。带「目标」的新建/查询/截止日期交给目标指令处理。
     if (RegExp(r'目标').hasMatch(text) &&
-        RegExp(r'(添加|新建|创建|设|定|立|增加|加|我的|看看|查查|列出|有哪些|进度|截止|到期|结束)')
-            .hasMatch(text)) {
+        RegExp(
+          r'(添加|新建|创建|设|定|立|增加|加|我的|看看|查查|列出|有哪些|进度|截止|到期|结束)',
+        ).hasMatch(text)) {
       return null;
     }
     // 花钱 / 记账类的话不要被当成任务（比如「今天买了 13 的塔斯汀」）
@@ -2506,11 +2538,7 @@ $ledgerLines$memoryBlock
                 IconButton(
                   tooltip: '模型设置',
                   onPressed: () => openCatSettings(context),
-                  icon: Icon(
-                    Icons.tune_rounded,
-                    size: 20,
-                    color: YC.ink2,
-                  ),
+                  icon: Icon(Icons.tune_rounded, size: 20, color: YC.ink2),
                 ),
                 PopupMenuButton<String>(
                   tooltip: '更多',
@@ -2779,11 +2807,7 @@ class _Suggestion extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(
-              Icons.arrow_outward_rounded,
-              size: 14,
-              color: YC.sageDeep,
-            ),
+            Icon(Icons.arrow_outward_rounded, size: 14, color: YC.sageDeep),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -2864,11 +2888,7 @@ class _StickerBubble extends StatelessWidget {
                   width: 26,
                   height: 26,
                   color: YC.sageSoft,
-                  child: Icon(
-                    Icons.pets_rounded,
-                    size: 14,
-                    color: YC.sageDeep,
-                  ),
+                  child: Icon(Icons.pets_rounded, size: 14, color: YC.sageDeep),
                 ),
               ),
             ),
@@ -2903,10 +2923,7 @@ class _StickerBubble extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 1),
-                  Text(
-                    label,
-                    style: TextStyle(fontSize: 9.5, color: YC.ink3),
-                  ),
+                  Text(label, style: TextStyle(fontSize: 9.5, color: YC.ink3)),
                 ],
               ),
             ),
@@ -3125,10 +3142,7 @@ class _ChatTaskCard extends StatelessWidget {
         ],
         if (task.note.isNotEmpty) ...[
           const SizedBox(height: 6),
-          Text(
-            task.note,
-            style: TextStyle(fontSize: 10.5, color: YC.ink2),
-          ),
+          Text(task.note, style: TextStyle(fontSize: 10.5, color: YC.ink2)),
         ],
         if (!task.done) ...[
           const SizedBox(height: 10),
@@ -3240,20 +3254,15 @@ class _Composer extends StatelessWidget {
             decoration: BoxDecoration(
               color: stickerOpen ? YC.sageTint : YC.card,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: stickerOpen ? YC.sage : YC.line,
-              ),
+              border: Border.all(color: stickerOpen ? YC.sage : YC.line),
               boxShadow: YC.shadowSoft,
             ),
             child: Image.asset(
               sticker('paw'),
               fit: BoxFit.contain,
               gaplessPlayback: true,
-              errorBuilder: (_, _, _) => Icon(
-                Icons.pets_rounded,
-                size: 20,
-                color: YC.sageDeep,
-              ),
+              errorBuilder: (_, _, _) =>
+                  Icon(Icons.pets_rounded, size: 20, color: YC.sageDeep),
             ),
           ),
         ),

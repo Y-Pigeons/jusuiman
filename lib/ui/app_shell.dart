@@ -27,6 +27,8 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   int _index = 0;
+  int _growthTarget = 0;
+  int _growthRequest = 0;
   Timer? _dayTimer;
 
   Store get store => widget.store;
@@ -61,13 +63,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     setState(() => _index = i);
   }
 
+  void _openGrowth(int tab) {
+    setState(() {
+      _growthTarget = tab;
+      _growthRequest++;
+      _index = 3;
+    });
+  }
+
   Future<void> _focus(Task? task) async {
-    await showFocusSetup(
-      context,
-      store,
-      task: task,
-      onOpenStats: () => _go(3),
-    );
+    await showFocusSetup(context, store, task: task, onOpenStats: () => _go(3));
   }
 
   @override
@@ -94,13 +99,19 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       AnimatedBuilder(
         key: const ValueKey('growth-page'),
         animation: store,
-        builder: (context, _) =>
-            GrowthPage(store: store, onOpenAi: () => _go(2)),
+        builder: (context, _) => GrowthPage(
+          store: store,
+          onOpenAi: () => _go(2),
+          initialTabIndex: _growthTarget,
+          growthRequest: _growthRequest,
+        ),
       ),
       MePage(
         store: store,
         onOpenAi: () => _go(2),
         onFocus: (task) => _focus(task),
+        onGoTab: _go,
+        onGrowthTab: _openGrowth,
       ),
     ];
 
@@ -239,55 +250,62 @@ class _CatTab extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
-        child: Padding(
-          // 设计稿里猫头明显探出导航条：整体上提 20，圆形白底徽章更突出
-          padding: const EdgeInsets.only(top: 12),
-          child: Transform.translate(
-            offset: const Offset(0, -20),
-            child: Column(
-              children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  width: 58,
-                  height: 58,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: YC.card,
-                    border: Border.all(color: YC.catBorder, width: 3.5),
-                    boxShadow: [
-                      BoxShadow(
-                        color: on ? YC.tabCatShadowOn : YC.tabCatShadowOff,
-                        blurRadius: on ? 24 : 22,
-                        offset: Offset(0, on ? 12 : 10),
-                        spreadRadius: on ? -10 : -12,
+        child: SizedBox.expand(
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              // 用定位布局让猫头像探出导航栏，同时避免 Column 高度溢出。
+              Positioned(
+                top: -8,
+                left: 0,
+                right: 0,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      width: 58,
+                      height: 58,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: YC.card,
+                        border: Border.all(color: YC.catBorder, width: 3.5),
+                        boxShadow: [
+                          BoxShadow(
+                            color: on ? YC.tabCatShadowOn : YC.tabCatShadowOff,
+                            blurRadius: on ? 24 : 22,
+                            offset: Offset(0, on ? 12 : 10),
+                            spreadRadius: on ? -10 : -12,
+                          ),
+                          if (on)
+                            BoxShadow(
+                              color: YC.ringShadow,
+                              blurRadius: 0,
+                              spreadRadius: 3,
+                            ),
+                        ],
                       ),
-                      if (on)
-                        BoxShadow(
-                          color: YC.ringShadow,
-                          blurRadius: 0,
-                          spreadRadius: 3,
+                      child: ClipOval(
+                        child: Image.asset(
+                          catFace,
+                          fit: BoxFit.cover,
+                          gaplessPlayback: true,
                         ),
-                    ],
-                  ),
-                  child: ClipOval(
-                    child: Image.asset(
-                      catFace,
-                      fit: BoxFit.cover,
-                      gaplessPlayback: true,
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 1),
+                    Text(
+                      '橘岁满',
+                      style: TextStyle(
+                        fontSize: 9.5,
+                        color: on ? YC.sageDeep : YC.ink3,
+                        fontWeight: on ? FontWeight.w600 : FontWeight.w400,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 1),
-                Text(
-                  '橘岁满',
-                  style: TextStyle(
-                    fontSize: 9.5,
-                    color: on ? YC.sageDeep : YC.ink3,
-                    fontWeight: on ? FontWeight.w600 : FontWeight.w400,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

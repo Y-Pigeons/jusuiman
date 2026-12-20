@@ -10,7 +10,6 @@ import 'life_records_page.dart';
 import 'ledger_sheets.dart';
 import 'memory_page.dart';
 import 'task_editor_sheet.dart';
-import 'widgets.dart';
 
 /// 一条时间线上的事件。
 class _Event {
@@ -23,6 +22,7 @@ class _Event {
     required this.icon,
     required this.color,
     this.sort = 0,
+    this.done = false,
     this.onTap,
   });
 
@@ -39,6 +39,7 @@ class _Event {
 
   /// 同一天内排序用（毫秒），越大越靠前
   final int sort;
+  final bool done;
 
   /// 点击跳转到原始记录
   final VoidCallback? onTap;
@@ -96,52 +97,96 @@ class _TimelinePageState extends State<TimelinePage> {
       // 嵌在成长页的 ListView 里：自身不滚动，跟随外层，避免嵌套滚动冲突
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 32),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
       children: [
-        _Intro(count: events.length, dayCount: groups.length),
-        const SizedBox(height: 10),
-        _BackToTodayBar(
-          onTap: () {
-            final ctx = widget.todayKey.currentContext;
-            if (ctx != null) {
-              Scrollable.ensureVisible(
-                ctx,
-                alignment: 0.12,
-                duration: const Duration(milliseconds: 420),
-                curve: Curves.easeOutCubic,
-              );
-            } else {
-              // 今天还没有记录，提示一下
-              HapticFeedback.selectionClick();
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('今天还是空的，写点什么就会出现在这里'),
-                  duration: Duration(seconds: 2),
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '时间轴',
+                    style: TextStyle(
+                      fontFamily: YC.serif,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      color: YC.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${events.length} 条记录 · ${groups.length} 天',
+                    style: TextStyle(fontSize: 10.5, color: YC.ink3),
+                  ),
+                ],
+              ),
+            ),
+            GestureDetector(
+              onTap: () {
+                final ctx = widget.todayKey.currentContext;
+                if (ctx != null) {
+                  Scrollable.ensureVisible(
+                    ctx,
+                    alignment: 0.12,
+                    duration: const Duration(milliseconds: 420),
+                    curve: Curves.easeOutCubic,
+                  );
+                } else {
+                  HapticFeedback.selectionClick();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('今天还没有记录，写点什么就会出现在这里'),
+                      duration: Duration(seconds: 2),
+                    ),
+                  );
+                }
+              },
+              behavior: HitTestBehavior.opaque,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 7,
                 ),
-              );
-            }
-          },
+                decoration: BoxDecoration(
+                  color: YC.oat,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.today_outlined, size: 13, color: YC.sageDeep),
+                    const SizedBox(width: 5),
+                    Text(
+                      '今天',
+                      style: TextStyle(fontSize: 10.5, color: YC.ink2),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         _FilterBar(
           kinds: kinds.toList(),
           current: _filter,
           onPick: (k) => setState(() => _filter = k),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         if (shown.isEmpty)
           Padding(
-            padding: const EdgeInsets.only(top: 60),
+            padding: const EdgeInsets.only(top: 48),
             child: Column(
               children: [
-                Icon(Icons.timeline_rounded, size: 44, color: YC.muted),
-                const SizedBox(height: 12),
-                Text('时间线还是空的', style: TextStyle(fontSize: 14, color: YC.ink2)),
-                const SizedBox(height: 6),
+                Icon(Icons.notes_rounded, size: 38, color: YC.muted),
+                const SizedBox(height: 10),
+                Text('还没有记录', style: TextStyle(fontSize: 13.5, color: YC.ink2)),
+                const SizedBox(height: 5),
                 Text(
-                  '写下日记、完成任务或记一笔账，\n它们会自动出现在这一天里。',
+                  '日记、待办和日程会按时间出现在这里。',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 11.5, color: YC.ink3, height: 1.6),
+                  style: TextStyle(fontSize: 11, color: YC.ink3, height: 1.5),
                 ),
               ],
             ),
@@ -152,133 +197,227 @@ class _TimelinePageState extends State<TimelinePage> {
     );
   }
 
-  List<Widget> _daySection(BuildContext context, String day, List<_Event> events) {
+  List<Widget> _daySection(
+    BuildContext context,
+    String day,
+    List<_Event> events,
+  ) {
     final parsed = DateTime.tryParse(day);
     final today = dayKey(DateTime.now());
     final yesterday = dayKey(DateTime.now().subtract(const Duration(days: 1)));
-    final label = parsed == null
+    final weekday = parsed == null ? '' : '周${weekCn[parsed.weekday % 7]}';
+    final dateLabel = parsed == null
         ? day
         : day == today
-            ? '今天'
-            : day == yesterday
-                ? '昨天'
-                : '${parsed.month}月${parsed.day}日 · 星期${weekCn[parsed.weekday % 7]}';
+        ? '今天 · ${parsed.month}/${parsed.day} $weekday'
+        : day == yesterday
+        ? '昨天 · ${parsed.month}/${parsed.day} $weekday'
+        : '${parsed.month}/${parsed.day} $weekday';
 
     return [
       Padding(
         key: day == today ? widget.todayKey : null,
-        padding: const EdgeInsets.fromLTRB(2, 18, 2, 8),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontFamily: YC.serif,
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: YC.ink,
+        padding: const EdgeInsets.only(top: 16),
+        child: CustomPaint(
+          painter: _LinePainter(color: YC.ink3.withValues(alpha: .38)),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Column(
+                children: [
+                  const SizedBox(height: 38),
+                  for (var i = 0; i < events.length; i++)
+                    _eventTile(context, events[i], i),
+                ],
               ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              '${events.length} 件',
-              style: TextStyle(fontSize: 11, color: YC.ink3),
-            ),
-          ],
-        ),
-      ),
-      // 竖线 + 事件
-      CustomPaint(
-        painter: _LinePainter(color: YC.line),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final e in events) _eventTile(context, e),
-          ],
-        ),
-      ),
-    ];
-  }
-
-  Widget _eventTile(BuildContext context, _Event e) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(30, 0, 0, 10),
-      child: Stack(
-        children: [
-          // 轴上的圆点
-          Positioned(
-            left: -34.5,
-            top: 18,
-            child: Container(
-              width: 13,
-              height: 13,
-              decoration: BoxDecoration(
-                color: e.color,
-                shape: BoxShape.circle,
-                border: Border.all(color: YC.cream, width: 2.5),
-              ),
-            ),
-          ),
-          YCard(
-            padding: const EdgeInsets.fromLTRB(14, 11, 14, 12),
-            radius: YC.rMd,
-            onTap: e.onTap,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(e.icon, size: 14, color: e.color),
-                    const SizedBox(width: 6),
-                    Text(
-                      e.kind,
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: YC.oat2,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Text(
+                      dateLabel,
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: e.color,
+                        color: YC.ink2,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
-                    const Spacer(),
-                    if (e.time.isNotEmpty)
-                      Text(
-                        e.time,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: YC.ink3,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  e.title,
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: YC.ink,
-                    height: 1.35,
                   ),
                 ),
-                if (e.detail.isNotEmpty) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    e.detail,
-                    maxLines: 3,
+              ),
+            ],
+          ),
+        ),
+      ),
+      const SizedBox(height: 16),
+    ];
+  }
+
+  Widget _eventTile(BuildContext context, _Event e, int index) {
+    final bodyOnLeft = index.isEven;
+    final isTask = e.kind == '待办' || e.kind == '完成任务';
+    final isNote = const {'日记', '碎碎念', '复盘'}.contains(e.kind);
+
+    Widget body() {
+      final alignment = bodyOnLeft
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.end;
+      final textAlign = bodyOnLeft ? TextAlign.left : TextAlign.right;
+      return Column(
+        crossAxisAlignment: alignment,
+        children: [
+          if (isTask)
+            Row(
+              mainAxisAlignment: bodyOnLeft
+                  ? MainAxisAlignment.start
+                  : MainAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (bodyOnLeft) _taskCheck(e.done),
+                if (bodyOnLeft) const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    e.title,
+                    textAlign: textAlign,
+                    maxLines: 5,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 11.5,
-                      color: YC.ink2,
-                      height: 1.5,
+                      fontSize: 13,
+                      color: e.done ? YC.ink3 : YC.ink,
+                      decoration: e.done ? TextDecoration.lineThrough : null,
+                      height: 1.45,
                     ),
                   ),
-                ],
+                ),
+                if (!bodyOnLeft) const SizedBox(width: 6),
+                if (!bodyOnLeft) _taskCheck(e.done),
+              ],
+            )
+          else
+            Text(
+              e.title,
+              textAlign: textAlign,
+              maxLines: isNote ? 5 : 3,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: isNote ? 13 : 13.5,
+                fontWeight: isNote ? FontWeight.w400 : FontWeight.w500,
+                color: YC.ink,
+                height: 1.45,
+              ),
+            ),
+          if (e.detail.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              e.detail,
+              textAlign: textAlign,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 10.5, color: YC.ink2, height: 1.4),
+            ),
+          ],
+        ],
+      );
+    }
+
+    Widget timeAndDate() {
+      if (e.time.isEmpty) return const SizedBox.shrink();
+      final parsed = DateTime.tryParse(e.date);
+      final weekday = parsed == null ? '' : ' 周${weekCn[parsed.weekday % 7]}';
+      return Column(
+        crossAxisAlignment: bodyOnLeft
+            ? CrossAxisAlignment.end
+            : CrossAxisAlignment.start,
+        children: [
+          Text(
+            _clockLabel(e.time),
+            style: TextStyle(
+              fontSize: 11.5,
+              color: YC.orange,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          if (parsed != null)
+            Text(
+              '${parsed.month}/${parsed.day}$weekday',
+              style: TextStyle(fontSize: 10.5, color: YC.orange),
+            ),
+        ],
+      );
+    }
+
+    Widget side({required bool left, required Widget child}) {
+      return Expanded(
+        child: Padding(
+          padding: EdgeInsets.only(left: left ? 1 : 7, right: left ? 7 : 1),
+          child: Align(
+            alignment: left ? Alignment.topLeft : Alignment.topRight,
+            child: child,
+          ),
+        ),
+      );
+    }
+
+    final leftContent = bodyOnLeft ? body() : timeAndDate();
+    final rightContent = bodyOnLeft ? timeAndDate() : body();
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: e.onTap,
+          borderRadius: BorderRadius.circular(8),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                side(left: true, child: leftContent),
+                SizedBox(
+                  width: 46,
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: Container(
+                      width: 42,
+                      height: 42,
+                      margin: const EdgeInsets.only(top: 1),
+                      decoration: BoxDecoration(
+                        color: e.color,
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(e.icon, size: 19, color: YC.card),
+                    ),
+                  ),
+                ),
+                side(left: false, child: rightContent),
               ],
             ),
           ),
-        ],
+        ),
+      ),
+    );
+  }
+
+  Widget _taskCheck(bool done) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 1),
+      child: Icon(
+        done ? Icons.check_box_outlined : Icons.check_box_outline_blank,
+        size: 16,
+        color: done ? YC.sageDeep : YC.ink2,
       ),
     );
   }
@@ -304,21 +443,26 @@ class _TimelinePageState extends State<TimelinePage> {
       if (key.isEmpty) continue;
       sort = sort == 0 ? _daySort(key, time) : sort;
       final done = t.done;
-      out.add(_Event(
-        date: key,
-        time: time,
-        kind: done ? '完成任务' : '待办',
-        title: t.title,
-        detail: [
-          if (!done && t.status == 'dropped') '已放下',
-          if (t.note.trim().isNotEmpty) t.note.trim(),
-          if (t.tag.isNotEmpty && t.tag != '工作') '#${t.tag}',
-        ].join(' · '),
-        icon: done ? Icons.check_circle_outline : Icons.radio_button_unchecked,
-        color: done ? YC.sageDeep : YC.tabIdle,
-        sort: sort,
-        onTap: () => showTaskEditor(context, store, task: t),
-      ));
+      out.add(
+        _Event(
+          date: key,
+          time: time,
+          kind: done ? '完成任务' : '待办',
+          title: t.title,
+          detail: [
+            if (!done && t.status == 'dropped') '已放下',
+            if (t.note.trim().isNotEmpty) t.note.trim(),
+            if (t.tag.isNotEmpty && t.tag != '工作') '#${t.tag}',
+          ].join(' · '),
+          icon: done
+              ? Icons.check_circle_outline
+              : Icons.radio_button_unchecked,
+          color: done ? YC.sageDeep : YC.tabIdle,
+          sort: sort,
+          done: done,
+          onTap: () => showTaskEditor(context, store, task: t),
+        ),
+      );
     }
 
     // 生活记录：日记 / 碎碎念 / 复盘
@@ -344,22 +488,21 @@ class _TimelinePageState extends State<TimelinePage> {
         'memo' => Icons.auto_stories_outlined,
         _ => Icons.insights_outlined,
       };
-      final content = (log['content'] ?? '') as String;
+      final content = ((log['content'] ?? '') as String).trim();
       final mood = (log['mood'] ?? '') as String;
-      out.add(_Event(
-        date: date,
-        time: time,
-        kind: label,
-        title: content.length > 60 ? '${content.substring(0, 60)}…' : content,
-        detail: [
-          if (mood.isNotEmpty) '心情 $mood',
-          if (content.length > 60) content,
-        ].join(' · '),
-        icon: icon,
-        color: color,
-        sort: created?.millisecondsSinceEpoch ?? _daySort(date, time),
-        onTap: () => openLifeRecords(context, store, kind: kind!, day: date),
-      ));
+      out.add(
+        _Event(
+          date: date,
+          time: time,
+          kind: label,
+          title: content.isEmpty ? '记录了一条$label' : content,
+          detail: mood.isNotEmpty ? '心情 $mood' : '',
+          icon: icon,
+          color: color,
+          sort: created?.millisecondsSinceEpoch ?? _daySort(date, time),
+          onTap: () => openLifeRecords(context, store, kind: kind!, day: date),
+        ),
+      );
     }
 
     // 专注记录
@@ -369,17 +512,20 @@ class _TimelinePageState extends State<TimelinePage> {
       if (date.isEmpty) continue;
       final start = DateTime.fromMillisecondsSinceEpoch(s.startAt);
       final time = hm(start);
-      out.add(_Event(
-        date: date,
-        time: time,
-        kind: '专注',
-        title: s.title.isNotEmpty ? s.title : '专注了 ${s.min} 分钟',
-        detail: '${s.min} 分钟${s.beat != null && s.beat! > 0 ? ' · 破纪录 ${s.beat} 次' : ''}',
-        icon: Icons.center_focus_strong_outlined,
-        color: YC.lifeFocusInk,
-        sort: s.startAt,
-        onTap: widget.onJumpFocus,
-      ));
+      out.add(
+        _Event(
+          date: date,
+          time: time,
+          kind: '专注',
+          title: s.title.isNotEmpty ? s.title : '专注了 ${s.min} 分钟',
+          detail:
+              '${s.min} 分钟${s.beat != null && s.beat! > 0 ? ' · 破纪录 ${s.beat} 次' : ''}',
+          icon: Icons.center_focus_strong_outlined,
+          color: YC.lifeFocusInk,
+          sort: s.startAt,
+          onTap: widget.onJumpFocus,
+        ),
+      );
     }
 
     // 重要的日子（按原始日期放在时间线上）
@@ -391,21 +537,23 @@ class _TimelinePageState extends State<TimelinePage> {
         'anniversary' => '纪念日',
         _ => '重要日子',
       };
-      out.add(_Event(
-        date: date,
-        time: '',
-        kind: label,
-        title: d.title,
-        detail: [
-          d.calendarLabel,
-          d.repeatLabel,
-          if (d.note.trim().isNotEmpty) d.note.trim(),
-        ].join(' · '),
-        icon: Icons.cake_outlined,
-        color: YC.apricot,
-        sort: _daySort(date, '00:00'),
-        onTap: () => showImportantDayEditor(context, store, day: d),
-      ));
+      out.add(
+        _Event(
+          date: date,
+          time: '',
+          kind: label,
+          title: d.title,
+          detail: [
+            d.calendarLabel,
+            d.repeatLabel,
+            if (d.note.trim().isNotEmpty) d.note.trim(),
+          ].join(' · '),
+          icon: Icons.cake_outlined,
+          color: YC.apricot,
+          sort: _daySort(date, '00:00'),
+          onTap: () => showImportantDayEditor(context, store, day: d),
+        ),
+      );
     }
 
     // 记账
@@ -414,34 +562,43 @@ class _TimelinePageState extends State<TimelinePage> {
       final date = tx.date;
       if (date.isEmpty) continue;
       final sign = tx.type == 'income' || tx.type == 'refund' ? '+' : '';
-      out.add(_Event(
-        date: date,
-        time: '',
-        kind: tx.typeLabel,
-        title: tx.description.isNotEmpty ? tx.description : tx.typeLabel,
-        detail: '$sign${formatMinor(tx.amountMinor)}',
-        icon: tx.type == 'expense' ? Icons.receipt_long_outlined : Icons.account_balance_wallet_outlined,
-        color: tx.type == 'expense' ? YC.danger : YC.sageDeep,
-        sort: _daySort(date, '') + (tx.createdAt > 0 ? 1 : 0),
-        onTap: () => showLedgerTxSheet(context, store, type: tx.type, existing: tx),
-      ));
+      out.add(
+        _Event(
+          date: date,
+          time: '',
+          kind: tx.typeLabel,
+          title: tx.description.isNotEmpty ? tx.description : tx.typeLabel,
+          detail: '$sign${formatMinor(tx.amountMinor)}',
+          icon: tx.type == 'expense'
+              ? Icons.receipt_long_outlined
+              : Icons.account_balance_wallet_outlined,
+          color: tx.type == 'expense' ? YC.danger : YC.sageDeep,
+          sort: _daySort(date, '') + (tx.createdAt > 0 ? 1 : 0),
+          onTap: () =>
+              showLedgerTxSheet(context, store, type: tx.type, existing: tx),
+        ),
+      );
     }
 
     // AI 记忆（按创建时间）
     for (final m in store.memories) {
       final created = DateTime.tryParse(m.createdAt);
       if (created == null) continue;
-      out.add(_Event(
-        date: dayKey(created),
-        time: hm(created),
-        kind: '记忆',
-        title: m.content.length > 60 ? '${m.content.substring(0, 60)}…' : m.content,
-        detail: '${m.categoryLabel} · ${m.sourceLabel}',
-        icon: Icons.psychology_outlined,
-        color: YC.toneApricotInk,
-        sort: created.millisecondsSinceEpoch,
-        onTap: () => showMemoryEditor(context, store, memory: m),
-      ));
+      out.add(
+        _Event(
+          date: dayKey(created),
+          time: hm(created),
+          kind: '记忆',
+          title: m.content.length > 60
+              ? '${m.content.substring(0, 60)}…'
+              : m.content,
+          detail: '${m.categoryLabel} · ${m.sourceLabel}',
+          icon: Icons.psychology_outlined,
+          color: YC.toneApricotInk,
+          sort: created.millisecondsSinceEpoch,
+          onTap: () => showMemoryEditor(context, store, memory: m),
+        ),
+      );
     }
 
     return out;
@@ -457,114 +614,15 @@ int _daySort(String date, String time) {
   return DateTime(d.year, d.month, d.day, h, m).millisecondsSinceEpoch;
 }
 
-/* ---------------- 顶部说明 ---------------- */
-
-class _Intro extends StatelessWidget {
-  const _Intro({required this.count, required this.dayCount});
-
-  final int count;
-  final int dayCount;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: YC.heroGradient,
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(YC.rXl),
-        border: Border.all(color: YC.heroBorder),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '时间线',
-                  style: TextStyle(
-                    fontFamily: YC.serif,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w600,
-                    color: YC.heroInk,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  '所有做过的事，都留在这条轴上。',
-                  style: TextStyle(fontSize: 11.5, color: YC.ink2, height: 1.5),
-                ),
-              ],
-            ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                '$count',
-                style: TextStyle(
-                  fontFamily: YC.serif,
-                  fontSize: 26,
-                  fontWeight: FontWeight.w600,
-                  color: YC.sageDeep,
-                  height: 1,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text('件事 · $dayCount 天', style: TextStyle(fontSize: 10.5, color: YC.ink3)),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/* ---------------- 回到今天 ---------------- */
-
-class _BackToTodayBar extends StatelessWidget {
-  const _BackToTodayBar({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        onTap();
-      },
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-        decoration: BoxDecoration(
-          color: YC.card,
-          borderRadius: BorderRadius.circular(YC.rMd),
-          border: Border.all(color: YC.line),
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.today_outlined, size: 15, color: YC.sageDeep),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                '回到今天',
-                style: TextStyle(fontSize: 12.5, color: YC.ink2),
-              ),
-            ),
-            Text('跳到最近的一天', style: TextStyle(fontSize: 10.5, color: YC.ink3)),
-            const SizedBox(width: 2),
-            Icon(Icons.arrow_forward_ios, size: 12, color: YC.ink3),
-          ],
-        ),
-      ),
-    );
-  }
+String _clockLabel(String value) {
+  final parts = value.split(':');
+  if (parts.length < 2) return value;
+  final hour = int.tryParse(parts[0]);
+  final minute = int.tryParse(parts[1]);
+  if (hour == null || minute == null) return value;
+  final period = hour >= 12 ? 'PM' : 'AM';
+  final hour12 = hour % 12 == 0 ? 12 : hour % 12;
+  return '$hour12:${minute.toString().padLeft(2, '0')} $period';
 }
 
 /* ---------------- 筛选条 ---------------- */
@@ -632,11 +690,8 @@ class _LinePainter extends CustomPainter {
       ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
-    canvas.drawLine(
-      Offset(9, 0),
-      Offset(9, size.height - 8),
-      paint,
-    );
+    final x = size.width / 2;
+    canvas.drawLine(Offset(x, 12), Offset(x, size.height - 4), paint);
   }
 
   @override

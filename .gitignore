@@ -44,6 +44,12 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# Android Kotlin 构建缓存（本机产物，不进 git）
+/android/.kotlin/
+
+# DevTools 本机配置
+/devtools_options.yaml
+
 # Widget Preview related
 .widget_preview/
 

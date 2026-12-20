@@ -10,9 +10,11 @@ import '../data/store.dart';
 import '../notify/reminders.dart';
 import '../theme/tokens.dart';
 import 'about_page.dart';
+import 'all_features_page.dart';
 import 'cat.dart';
 import 'cat_card_page.dart';
 import 'cat_settings_page.dart';
+import 'companion_settings_page.dart';
 import 'data_page.dart';
 import 'important_days_page.dart';
 import 'ledger_page.dart';
@@ -28,11 +30,15 @@ class MePage extends StatefulWidget {
     required this.store,
     required this.onOpenAi,
     required this.onFocus,
+    required this.onGoTab,
+    required this.onGrowthTab,
   });
 
   final Store store;
   final VoidCallback onOpenAi;
   final void Function(Task? task) onFocus;
+  final ValueChanged<int> onGoTab;
+  final ValueChanged<int> onGrowthTab;
 
   @override
   State<MePage> createState() => _MePageState();
@@ -91,10 +97,7 @@ class _MePageState extends State<MePage> {
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(
-              '清掉重来',
-              style: TextStyle(color: YC.danger),
-            ),
+            child: Text('清掉重来', style: TextStyle(color: YC.danger)),
           ),
         ],
       ),
@@ -271,6 +274,19 @@ class _MePageState extends State<MePage> {
     showToast(context, picked ? '换成黑夜了，眼睛歇一歇。' : '换回暖白了。');
   }
 
+  Future<void> _openAllFeatures() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => AllFeaturesPage(
+          store: widget.store,
+          onGoTab: widget.onGoTab,
+          onGrowthTab: widget.onGrowthTab,
+          onFocus: () => widget.onFocus(null),
+        ),
+      ),
+    );
+  }
+
   Future<void> _openQuickSettings() async {
     await showModalBottomSheet<void>(
       context: context,
@@ -421,11 +437,7 @@ class _MePageState extends State<MePage> {
             store: store,
             onTap: () => openLedger(context, store),
           ),
-          SectionTitle(
-            '生活记录',
-            trailing: '全部 ›',
-            onTrailing: () => openLifeRecords(context, store),
-          ),
+          SectionTitle('生活记录', trailing: '全部 ›', onTrailing: _openAllFeatures),
           GridView.count(
             crossAxisCount: 3,
             shrinkWrap: true,
@@ -478,8 +490,7 @@ class _MePageState extends State<MePage> {
           ),
           SectionTitle(
             '重要的日子',
-            trailing:
-                '${store.importantDays.length} 个 ›',
+            trailing: '${store.importantDays.length} 个 ›',
             onTrailing: () => openImportantDays(context, store),
           ),
           _ImportantDaysCard(
@@ -504,18 +515,18 @@ class _MePageState extends State<MePage> {
                 _SetRow(
                   icon: Icons.person_outline_rounded,
                   title: '角色与语气',
-                  value: '橘白猫 · 温和教练',
-                  onTap: () => openCatSettings(context),
+                  value: ai.persona,
+                  onTap: () => openPersonaSettings(context),
                 ),
                 _SetRow(
                   icon: Icons.headphones_outlined,
                   title: '陪伴模式',
-                  value: '温和教练',
-                  onTap: () => openCatSettings(context),
+                  value: ai.companionMode,
+                  onTap: () => openCompanionModeSettings(context),
                 ),
                 _SetRow(
                   icon: Icons.view_in_ar_outlined,
-                  title: 'AI 模型',
+                  title: 'AI 模型与连接',
                   value:
                       '${ai.mode == 'proxy' ? '本机代理' : '直连'} · ${ai.ready ? ai.summary : '未连上'}',
                   onTap: () => openCatSettings(context),
@@ -635,19 +646,14 @@ class _SetRow extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 13),
         decoration: BoxDecoration(
-          border: last
-              ? null
-              : Border(bottom: BorderSide(color: YC.line)),
+          border: last ? null : Border(bottom: BorderSide(color: YC.line)),
         ),
         child: Row(
           children: [
             Icon(icon, size: 19, color: YC.sageDeep),
             const SizedBox(width: 11),
             Expanded(
-              child: Text(
-                title,
-                style: TextStyle(fontSize: 13, color: YC.ink),
-              ),
+              child: Text(title, style: TextStyle(fontSize: 13, color: YC.ink)),
             ),
             SizedBox(
               width: 118,
@@ -661,11 +667,7 @@ class _SetRow extends StatelessWidget {
             ),
             if (onTap != null) ...[
               const SizedBox(width: 7),
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 20,
-                color: YC.faint,
-              ),
+              Icon(Icons.chevron_right_rounded, size: 20, color: YC.faint),
             ] else
               const SizedBox(width: 27),
           ],
@@ -893,7 +895,9 @@ class _LedgerEntryCard extends StatelessWidget {
                 Expanded(
                   child: _LedgerMini(
                     label: '本期剩余',
-                    value: ov == null ? '—' : formatMinor(ov.periodRemainingMinor),
+                    value: ov == null
+                        ? '—'
+                        : formatMinor(ov.periodRemainingMinor),
                     color: ov != null && ov.periodRemainingMinor < 0
                         ? YC.danger
                         : null,
@@ -968,11 +972,7 @@ class _ImportantDaysCard extends StatelessWidget {
               color: YC.lifeDiaryBg,
               borderRadius: BorderRadius.circular(13),
             ),
-            child: Icon(
-              Icons.cake_outlined,
-              size: 20,
-              color: YC.lifeDateInk,
-            ),
+            child: Icon(Icons.cake_outlined, size: 20, color: YC.lifeDateInk),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -993,7 +993,7 @@ class _ImportantDaysCard extends StatelessWidget {
                   next == null
                       ? '生日、纪念日、约定，提前提醒你'
                       : '${next.next.month} 月 ${next.next.day} 日 · ${next.day.kindLabel} · '
-                          '${next.days == 0 ? '就是今天' : (next.days == 1 ? '明天' : '还有 ${next.days} 天')}',
+                            '${next.days == 0 ? '就是今天' : (next.days == 1 ? '明天' : '还有 ${next.days} 天')}',
                   style: TextStyle(fontSize: 10.5, color: YC.ink3),
                 ),
               ],
@@ -1184,10 +1184,7 @@ class _AppearanceOption extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 2),
-            Text(
-              note,
-              style: TextStyle(fontSize: 10, color: palette.ink3),
-            ),
+            Text(note, style: TextStyle(fontSize: 10, color: palette.ink3)),
           ],
         ),
       ),

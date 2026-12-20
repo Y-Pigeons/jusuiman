@@ -75,6 +75,11 @@ class AiSettings extends ChangeNotifier {
   String base = '';
   String key = '';
   String model = 'kimi-k2.6';
+  String persona = '橘白猫 · 温和教练';
+  String companionMode = '温和陪伴';
+
+  static const personas = <String>['橘白猫 · 温和教练', '橘白猫 · 元气搭子', '橘白猫 · 安静倾听者'];
+  static const companionModes = <String>['温和陪伴', '倾听优先', '轻推一把'];
 
   bool _loaded = false;
 
@@ -91,11 +96,20 @@ class AiSettings extends ChangeNotifier {
         key = (j['key'] as String?) ?? '';
         final m = (j['model'] as String?) ?? 'kimi-k2.6';
         model = m.trim().isEmpty ? 'kimi-k2.6' : m;
+        final savedPersona = j['persona'] as String?;
+        persona = personas.contains(savedPersona)
+            ? savedPersona!
+            : personas.first;
+        final savedCompanionMode = j['companionMode'] as String?;
+        companionMode = companionModes.contains(savedCompanionMode)
+            ? savedCompanionMode!
+            : companionModes.first;
       } catch (_) {
         // 存坏了就当没配
       }
     }
     _loaded = true;
+    notifyListeners();
   }
 
   Future<void> _persist() async {
@@ -108,6 +122,8 @@ class AiSettings extends ChangeNotifier {
         'base': base,
         'key': key,
         'model': model,
+        'persona': persona,
+        'companionMode': companionMode,
       }),
     );
     notifyListeners();
@@ -132,6 +148,18 @@ class AiSettings extends ChangeNotifier {
       v = v.substring(0, v.length - 1);
     }
     return v;
+  }
+
+  Future<void> savePersona(String value) async {
+    if (!personas.contains(value)) return;
+    persona = value;
+    await _persist();
+  }
+
+  Future<void> saveCompanionMode(String value) async {
+    if (!companionModes.contains(value)) return;
+    companionMode = value;
+    await _persist();
   }
 
   Future<void> saveWith({

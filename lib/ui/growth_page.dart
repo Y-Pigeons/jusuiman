@@ -14,10 +14,18 @@ import 'weekly_review_page.dart';
 import 'widgets.dart';
 
 class GrowthPage extends StatefulWidget {
-  const GrowthPage({super.key, required this.store, required this.onOpenAi});
+  const GrowthPage({
+    super.key,
+    required this.store,
+    required this.onOpenAi,
+    this.initialTabIndex = 0,
+    this.growthRequest = 0,
+  });
 
   final Store store;
   final VoidCallback onOpenAi;
+  final int initialTabIndex;
+  final int growthRequest;
 
   @override
   State<GrowthPage> createState() => _GrowthPageState();
@@ -28,6 +36,28 @@ enum _GTab { habit, goal, focus, data, timeline }
 class _GrowthPageState extends State<GrowthPage> {
   _GTab _tab = _GTab.habit;
   final _timelineTodayKey = GlobalKey();
+
+  _GTab _tabFromIndex(int index) => switch (index) {
+    1 => _GTab.goal,
+    2 => _GTab.focus,
+    3 => _GTab.data,
+    4 => _GTab.timeline,
+    _ => _GTab.habit,
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _tab = _tabFromIndex(widget.initialTabIndex);
+  }
+
+  @override
+  void didUpdateWidget(covariant GrowthPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.growthRequest != widget.growthRequest) {
+      _tab = _tabFromIndex(widget.initialTabIndex);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -45,10 +75,7 @@ class _GrowthPageState extends State<GrowthPage> {
             onReview: () => openWeeklyReview(context, store),
           ),
           const SizedBox(height: 16),
-          _Tabs(
-            tab: _tab,
-            onPick: (t) => setState(() => _tab = t),
-          ),
+          _Tabs(tab: _tab, onPick: (t) => setState(() => _tab = t)),
           const SizedBox(height: 4),
           if (_tab == _GTab.habit)
             ..._habitTab(context, store, now)
@@ -161,7 +188,9 @@ class _GrowthPageState extends State<GrowthPage> {
             ),
           ),
           const SizedBox(width: 8),
-          Expanded(child: _Stat(value: '${todaySessions.length}', label: '番茄')),
+          Expanded(
+            child: _Stat(value: '${todaySessions.length}', label: '番茄'),
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: _Stat(
@@ -182,7 +211,10 @@ class _GrowthPageState extends State<GrowthPage> {
               children: [
                 Text('本周每天专注', style: TextStyle(fontSize: 11, color: YC.ink3)),
                 const Spacer(),
-                Text('目标 2h / 天', style: TextStyle(fontSize: 11, color: YC.ink3)),
+                Text(
+                  '目标 2h / 天',
+                  style: TextStyle(fontSize: 11, color: YC.ink3),
+                ),
               ],
             ),
             const SizedBox(height: 4),
@@ -221,9 +253,10 @@ class _GrowthPageState extends State<GrowthPage> {
                               ),
                             ),
                             const SizedBox(height: 6),
-                            Text(weekLabels[i],
-                                style:
-                                    TextStyle(fontSize: 8.5, color: YC.ink3)),
+                            Text(
+                              weekLabels[i],
+                              style: TextStyle(fontSize: 8.5, color: YC.ink3),
+                            ),
                           ],
                         ),
                       ),
@@ -287,14 +320,24 @@ class _Header extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('${monCn[now.month - 1]}月 · 第 ${isoWeek(now)} 周',
-                  style: TextStyle(
-                      fontSize: 11.5, color: YC.ink3, letterSpacing: .9)),
+              Text(
+                '${monCn[now.month - 1]}月 · 第 ${isoWeek(now)} 周',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: YC.ink3,
+                  letterSpacing: .9,
+                ),
+              ),
               const SizedBox(height: 6),
-              const Text('成长',
-                  style: TextStyle(
-                      fontFamily: YC.serif,
-                      fontSize: 24, fontWeight: FontWeight.w600, height: 1.25)),
+              const Text(
+                '成长',
+                style: TextStyle(
+                  fontFamily: YC.serif,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w600,
+                  height: 1.25,
+                ),
+              ),
             ],
           ),
         ),
@@ -345,15 +388,19 @@ class _Header extends StatelessWidget {
               border: Border.all(color: YC.catBorder, width: 2),
               boxShadow: [
                 BoxShadow(
-                    color: YC.avatarShadow,
-                    blurRadius: 14,
-                    offset: const Offset(0, 6)),
+                  color: YC.avatarShadow,
+                  blurRadius: 14,
+                  offset: const Offset(0, 6),
+                ),
               ],
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(12),
-              child: Image.asset(catFace,
-                  fit: BoxFit.cover, gaplessPlayback: true),
+              child: Image.asset(
+                catFace,
+                fit: BoxFit.cover,
+                gaplessPlayback: true,
+              ),
             ),
           ),
         ),
@@ -472,7 +519,9 @@ class _HabitRow extends StatelessWidget {
     final longest = store.habitLongest(habit);
     final sub = done
         ? '连续 $streak 天 · 今天已完成'
-        : (streak > 0 ? '连续 $streak 天 · 最长 $longest 天' : '今天还没开始 · 最长 $longest 天');
+        : (streak > 0
+              ? '连续 $streak 天 · 最长 $longest 天'
+              : '今天还没开始 · 最长 $longest 天');
 
     return Column(
       children: [
@@ -490,7 +539,10 @@ class _HabitRow extends StatelessWidget {
                     borderRadius: BorderRadius.circular(13),
                   ),
                   alignment: Alignment.center,
-                  child: Text(habit.emoji, style: const TextStyle(fontSize: 21)),
+                  child: Text(
+                    habit.emoji,
+                    style: const TextStyle(fontSize: 21),
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -498,17 +550,23 @@ class _HabitRow extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        habit.isCount ? '${habit.title} ${habit.target}${habit.unit}' : habit.title,
+                        habit.isCount
+                            ? '${habit.title} ${habit.target}${habit.unit}'
+                            : habit.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                            fontSize: 14, fontWeight: FontWeight.w500),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                       const SizedBox(height: 3),
-                      Text(sub,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 11, color: YC.ink3)),
+                      Text(
+                        sub,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 11, color: YC.ink3),
+                      ),
                     ],
                   ),
                 ),
@@ -521,7 +579,10 @@ class _HabitRow extends StatelessWidget {
                     } else {
                       store.checkIn(habit);
                       if (count + 1 >= habit.target) {
-                        showToast(context, '「${habit.title}」今天成了，连着 $streak 天。');
+                        showToast(
+                          context,
+                          '「${habit.title}」今天成了，连着 $streak 天。',
+                        );
                       }
                     }
                   },
@@ -534,7 +595,9 @@ class _HabitRow extends StatelessWidget {
                     ),
                     alignment: Alignment.center,
                     child: Text(
-                      done ? '✓' : (habit.isCount ? '$count/${habit.target}' : '打卡'),
+                      done
+                          ? '✓'
+                          : (habit.isCount ? '$count/${habit.target}' : '打卡'),
                       style: TextStyle(
                         fontSize: done ? 18 : (habit.isCount ? 11.5 : 10.5),
                         fontWeight: FontWeight.w600,
@@ -599,8 +662,10 @@ class _MonthHeatCard extends StatelessWidget {
                   for (var w = 0; w < 7; w++)
                     Expanded(
                       child: Center(
-                        child: Text(weekCn[(w + 1) % 7],
-                            style: TextStyle(fontSize: 9.5, color: YC.ink3)),
+                        child: Text(
+                          weekCn[(w + 1) % 7],
+                          style: TextStyle(fontSize: 9.5, color: YC.ink3),
+                        ),
                       ),
                     ),
                 ],
@@ -620,8 +685,10 @@ class _MonthHeatCard extends StatelessWidget {
                                 child: _HeatCell(
                                   day: d,
                                   level: _level(perDay[d] ?? 0, peak),
-                                  future: dayKey(DateTime(now.year, now.month, d))
-                                          .compareTo(today) >
+                                  future:
+                                      dayKey(
+                                        DateTime(now.year, now.month, d),
+                                      ).compareTo(today) >
                                       0,
                                   today: d == now.day,
                                 ),
@@ -687,7 +754,9 @@ class _HeatCell extends StatelessWidget {
   Widget build(BuildContext context) {
     // 设计稿：接近正方形的圆角方块，块里带日期数字；
     // 打卡越多底色越深，深底用浅字、浅底用深字。
-    final base = future ? YC.oat.withValues(alpha: .38) : Color.lerp(YC.oat, YC.sageDeep, level / 4)!;
+    final base = future
+        ? YC.oat.withValues(alpha: .38)
+        : Color.lerp(YC.oat, YC.sageDeep, level / 4)!;
     final deep = !future && level >= 3;
     return AspectRatio(
       aspectRatio: 1,
@@ -695,9 +764,7 @@ class _HeatCell extends StatelessWidget {
         decoration: BoxDecoration(
           color: base,
           borderRadius: BorderRadius.circular(10),
-          border: today
-              ? Border.all(color: YC.sageDeep, width: 1.6)
-              : null,
+          border: today ? Border.all(color: YC.sageDeep, width: 1.6) : null,
         ),
         alignment: Alignment.center,
         child: Text(
@@ -747,19 +814,26 @@ class _RepeatRow extends StatelessWidget {
                     color: YC.toneBlueBg,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(Icons.repeat_rounded,
-                      size: 19, color: YC.toneBlueInk),
+                  child: Icon(
+                    Icons.repeat_rounded,
+                    size: 19,
+                    color: YC.toneBlueInk,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(def.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              fontSize: 14, fontWeight: FontWeight.w500)),
+                      Text(
+                        def.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
                       const SizedBox(height: 3),
                       Text(
                         '${def.repeatLabel}'
@@ -796,9 +870,14 @@ class _Stat extends StatelessWidget {
       radius: 15,
       child: Column(
         children: [
-          Text(value,
-              style: const TextStyle(
-                  fontSize: 17, fontWeight: FontWeight.w600, letterSpacing: -.3)),
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -.3,
+            ),
+          ),
           const SizedBox(height: 3),
           Text(label, style: TextStyle(fontSize: 9.5, color: YC.ink3)),
         ],
@@ -808,7 +887,11 @@ class _Stat extends StatelessWidget {
 }
 
 class _RecentRow extends StatelessWidget {
-  const _RecentRow({required this.s, required this.today, required this.divider});
+  const _RecentRow({
+    required this.s,
+    required this.today,
+    required this.divider,
+  });
 
   final FocusSession s;
   final String today;
@@ -826,19 +909,24 @@ class _RecentRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(s.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 13.5, fontWeight: FontWeight.w500)),
+                    Text(
+                      s.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
                     const SizedBox(height: 3),
                     Text(
                       '${s.spanText} · ${s.durText}'
                       '${s.date != today ? ' · ${dateShort(s.date, today)}' : ''}',
                       style: TextStyle(
-                          fontSize: 10.5,
-                          color: YC.ink3,
-                          fontFeatures: [FontFeature.tabularFigures()]),
+                        fontSize: 10.5,
+                        color: YC.ink3,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ],
                 ),
