@@ -9,6 +9,7 @@ import 'cat.dart';
 import 'growth_extra.dart';
 import 'habit_sheet.dart';
 import 'task_editor_sheet.dart';
+import 'timeline_page.dart';
 import 'weekly_review_page.dart';
 import 'widgets.dart';
 
@@ -22,7 +23,7 @@ class GrowthPage extends StatefulWidget {
   State<GrowthPage> createState() => _GrowthPageState();
 }
 
-enum _GTab { habit, goal, focus, data }
+enum _GTab { habit, goal, focus, data, timeline }
 
 class _GrowthPageState extends State<GrowthPage> {
   _GTab _tab = _GTab.habit;
@@ -54,8 +55,10 @@ class _GrowthPageState extends State<GrowthPage> {
             GrowthGoalsView(store: store)
           else if (_tab == _GTab.focus)
             ..._focusTab(context, store, now)
+          else if (_tab == _GTab.data)
+            GrowthDataView(store: store)
           else
-            GrowthDataView(store: store),
+            TimelinePage(store: store),
         ],
       ),
     );
@@ -392,6 +395,11 @@ class _Tabs extends StatelessWidget {
             on: tab == _GTab.data,
             onTap: () => onPick(_GTab.data),
           ),
+          _TabBtn(
+            text: '时间线',
+            on: tab == _GTab.timeline,
+            onTap: () => onPick(_GTab.timeline),
+          ),
         ],
       ),
     );
@@ -426,7 +434,7 @@ class _TabBtn extends StatelessWidget {
           child: Text(
             text,
             style: TextStyle(
-              fontSize: 12.5,
+              fontSize: 11.5,
               fontWeight: on ? FontWeight.w600 : FontWeight.w400,
               color: on ? YC.ink : YC.ink3,
             ),
