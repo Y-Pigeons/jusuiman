@@ -11,7 +11,7 @@ import '../app_info.dart';
 const _manifestUrl = String.fromEnvironment(
   'JUSUIMAN_UPDATE_MANIFEST_URL',
   defaultValue:
-      'https://yiyu-app.app.workbuddy.host/download/flutter/version.json?sharecode=EJW6MYXC7B',
+      'https://wbapp-65302wnp36sclejfniaetn.apps.workbuddy.host/download/flutter/version.json?sharecode=7KGWZ2PCFG',
 );
 
 const _methodChannel = MethodChannel('com.jusuiman.app/app_updater');

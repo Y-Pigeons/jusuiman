@@ -12,7 +12,7 @@ set SRC=%~dp0..
 set DST=%TEMP%\jusuiman_release_build
 
 REM 更新清单地址
-set MANIFEST=https://yiyu-app.app.workbuddy.host/download/flutter/version.json?sharecode=EJW6MYXC7B
+set MANIFEST=https://wbapp-65302wnp36sclejfniaetn.apps.workbuddy.host/download/flutter/version.json?sharecode=7KGWZ2PCFG
 
 echo [1/4] 准备 ASCII 构建目录...
 if exist "%DST%\lib" rmdir /s /q "%DST%\lib"
