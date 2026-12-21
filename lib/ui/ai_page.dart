@@ -46,6 +46,7 @@ class _AiPageState extends State<AiPage> {
   AiMemory? _pendingMemoryDelete;
   LedgerTx? _pendingLedgerVoid;
   _PendingLedger? _pendingLedger;
+  String? _pendingCategoryType;
   String? _finishStage;
   int _finishMinutes = 0;
   bool _finishDistracted = false;
@@ -355,6 +356,14 @@ class _AiPageState extends State<AiPage> {
           return '- ${task.title}（$date $time，${task.tag}）';
         })
         .join('\n');
+    final todayFocus = _store
+        .sessionsOn(_store.today)
+        .where((s) => _focusMinutes(s) > 0)
+        .toList();
+    final focusBlock = todayFocus.isEmpty
+        ? ''
+        : '\n今日专注（仅供回答参考）：\n'
+              '${todayFocus.map(_focusSessionContextLine).join('\n')}\n';
     final ledger = _store.ledger;
     final ledgerToday = ledger.todayKey;
     final monthStats = ledger.monthStats(ledgerToday.substring(0, 7));
@@ -410,11 +419,11 @@ class _AiPageState extends State<AiPage> {
 当前日期是 ${cnDate(now)}（${dayKey(now)}）。
 待办任务（仅供回答参考）：
 ${tasks.isEmpty ? '目前没有未完成任务。' : tasks}
-
+$focusBlock
 账本概况（仅供回答参考）：
 $ledgerLines$memoryBlock
-重要：任务、日程、专注、目标、习惯、日记、碎碎念、记账和长期记忆由 App 本地指令先行处理；只有本地没听懂的话才会交给你。你不能直接改动 App 里的任何数据，所以不要自己设计「回我确认」「要我改成…吗」这类需要你下一步执行的流程，也不要说「已经记好了 / 改好了 / 删好了」（除非上面的聊天记录里本地已经给出结果）。用户只是含糊地说钱、任务或专注时，用一句话给 1~2 个可以照抄的说法（比如「记一笔 25 午饭」「把微信余额改成 100」「明天 9 点提醒我交报告」），或建议去对应页面；不要连问好几个问题。回答要完整但简短，控制在 120 字以内。
-本地能做的：记账支持支出、收入、退款、转账、余额调整、查余额、查最近流水、撤销或修改最近一笔，例如「记一笔 25 午饭」「收到 200 红包」「退款 20 午饭」「从微信转 100 到银行卡」「把现金余额改成 500」「查一下余额」「最近记账」「撤销最近一笔」「把最近一笔金额改成 30」「今天买了 13 的塔斯汀」；也支持「今天花了多少」「预算还剩多少」。长期记忆支持「记住……」「忘掉……」「你记得什么」。目标支持「添加目标 xxx，截止到 12 月 31 日」「把 xxx 的截止日期改成 12 月 30 日」「12.30 结束这个目标」「我的目标」；目标在「成长 → 目标」里，不是日程，截止日期由本地更新，不要说目标已经进了日程，也不要说目标改不了截止日期。其他记账需求可引导用户到「我的 → 钱袋」，管理记忆可到「我的 → 橘岁满 → 记忆库」。任务支持聊天里「新建 / 改时间 / 完成 / 删除（会先确认）」，也可以说「帮我拆一下」把某件事拆成三步；不想做的那件，点开任务详情选「不做了」就行，不算欠，也不用理由。
+重要：任务、日程、专注、目标、习惯、日记、碎碎念、记账（含分类）和长期记忆由 App 本地指令先行处理；只有本地没听懂的话才会交给你。你不能直接改动 App 里的任何数据，所以不要自己设计「回我确认」「要我改成…吗」这类需要你下一步执行的流程，也不要说「已经记好了 / 改好了 / 删好了」（除非上面的聊天记录里本地已经给出结果）。用户只是含糊地说钱、任务或专注时，用一句话给 1~2 个可以照抄的说法（比如「记一笔 25 午饭」「把微信余额改成 100」「明天 9 点提醒我交报告」），或建议去对应页面；不要连问好几个问题。回答要完整但简短，控制在 120 字以内。
+本地能做的：记账支持支出、收入、退款、转账、余额调整、查余额、查最近流水、撤销或修改最近一笔，例如「记一笔 25 午饭」「收到 200 红包」「退款 20 午饭」「从微信转 100 到银行卡」「把现金余额改成 500」「查一下余额」「最近记账」「撤销最近一笔」「把最近一笔金额改成 30」「今天买了 13 的塔斯汀」；也支持「今天花了多少」「今天可以花多少」「预算还剩多少」；记账分类支持「给钱包添加一个分类 宠物」「添加收入分类 兼职」，会直接加到钱袋里。长期记忆支持「记住……」「忘掉……」「你记得什么」。目标支持「添加目标 xxx，截止到 12 月 31 日」「把 xxx 的截止日期改成 12 月 30 日」「12.30 结束这个目标」「我的目标」；目标在「成长 → 目标」里，不是日程，截止日期由本地更新，不要说目标已经进了日程，也不要说目标改不了截止日期。其他记账需求可引导用户到「我的 → 钱袋」，分类管理在「我的 → 钱袋 → 设置」，管理记忆可到「我的 → 橘岁满 → 记忆库」。任务支持聊天里「新建 / 改时间 / 完成 / 删除（会先确认）」，也可以说「帮我拆一下」把某件事拆成三步；查询今天安排可以说「今天有什么安排」或「今天专注了多久」，会带出任务和专注时长、时间段；写专注评价时可以参考查岗回答（用户当时说在做什么），自然带过，不机械复述、不责备；不想做的那件，点开任务详情选「不做了」就行，不算欠，也不用理由。
 用户只是聊天、焦虑或不知道怎么开始时，先共情，再给一个很小的下一步。不要把普通聊天强行变成任务。
 ''';
   }
@@ -1202,6 +1211,72 @@ $ledgerLines$memoryBlock
     final text = raw.replaceAll('：', ':').trim();
     if (text.isEmpty) return null;
 
+    // 待补充分类名：上一句只说了「建一个分类」，这一句直接回名字。
+    if (_pendingCategoryType != null) {
+      final pendingType = _pendingCategoryType!;
+      final compact = text.replaceAll(RegExp(r'[\s，,。.!！?？、：:;；~～]+'), '');
+      if (RegExp(
+        r'^(?:算了|不用了?|不建了?|不创建了?|取消|先不建了?|不要了|不弄了?|先不用)$',
+      ).hasMatch(compact)) {
+        _pendingCategoryType = null;
+        return '好，先不建分类了。';
+      }
+      final looksLikeCommand = RegExp(
+        r'(分类|类目|预算|流水|余额|账户|任务|日程|目标|提醒|日记|习惯|撤销|记账|花了|花多少|还能花|可以花|记一笔|查|创建|添加|新建|增加)',
+      ).hasMatch(text);
+      if (!looksLikeCommand && compact.isNotEmpty && compact.length <= 12) {
+        _pendingCategoryType = null;
+        return _createLedgerCategory(
+          book,
+          _cleanCategoryName(text),
+          pendingType,
+        );
+      }
+      _pendingCategoryType = null;
+    }
+
+    // 添加记账分类：给钱包创建一个分类 宠物 / 添加收入分类 兼职
+    if (_looksLikeCategoryCommand(text)) {
+      final type = RegExp(r'收入').hasMatch(text) && !RegExp(r'支出').hasMatch(text)
+          ? 'income'
+          : 'expense';
+      final name = _categoryNameFromText(text);
+      if (name == null || name.isEmpty) {
+        _pendingCategoryType = type;
+        return '想建一个${type == 'income' ? '收入' : '支出'}分类呀，叫什么名字？\n'
+            '直接回我名字就行，比如「宠物」；也可以说「添加分类 宠物」或「添加收入分类 兼职」。';
+      }
+      return _createLedgerCategory(book, name, type);
+    }
+
+    // 查询：今天/本期还能花多少（放在「花了多少」之前，
+    // 否则「今天可以花多少」会被当成支出查询）
+    final asksBudget =
+        (RegExp(r'(预算|额度)').hasMatch(text) &&
+            RegExp(r'(剩|余|多少|还有|够|能花|可以花|可用)').hasMatch(text)) ||
+        RegExp(r'(还能花|还能用|可以花|可花|能花|够花|还够|能消费|可以消费)').hasMatch(text) ||
+        RegExp(r'(今天|今日|这期|本期|这个月|本月|这月).*(剩多少|还有多少|能用多少|可用多少)').hasMatch(text);
+    if (asksBudget && !RegExp(r'\d').hasMatch(text)) {
+      final ov = book.overviewForToday();
+      if (ov == null) {
+        return '现在还没有进行中的预算周期，本猫算不出今天能花多少。'
+            '到「我的 → 钱袋 → 预算」里建一个，就能每天看额度了。';
+      }
+      final remaining = ov.day.remainingMinor;
+      final buf = StringBuffer(
+        '今天还能花 ${formatMinor(remaining)}（今天额度 ${formatMinor(ov.day.plannedMinor)}，'
+        '已花 ${formatMinor(ov.day.actualExpenseMinor)}）。',
+      );
+      if (remaining < 0) {
+        buf.write('今天已经超出 ${formatMinor(-remaining)} 了。');
+      }
+      buf.write(
+        '\n「${ov.period.name}」本期还剩 ${formatMinor(ov.periodRemainingMinor)}，'
+        '还有 ${ov.periodRemainingDays} 天。',
+      );
+      return buf.toString();
+    }
+
     // 查询：今天 / 本月花了多少
     if (RegExp(r'(花了多少|花多少|支出多少|用了多少|消费多少)').hasMatch(text)) {
       final isPrevious = RegExp(r'(上个月|上月)').hasMatch(text);
@@ -1250,20 +1325,6 @@ $ledgerLines$memoryBlock
         }
       }
       return '${buf.toString()}。';
-    }
-
-    // 查询：预算还剩多少
-    if (RegExp(
-          r'(预算|额度).*(剩|余|多少|还有)|(今天|今日|这期|本期).*(还能花|还能用)',
-        ).hasMatch(text) &&
-        !RegExp(r'\d').hasMatch(text)) {
-      final ov = book.overviewForToday();
-      if (ov == null) {
-        return '现在还没有进行中的预算周期，到「我的 → 钱袋 → 预算」里建一个就能每天看额度了。';
-      }
-      return '「${ov.period.name}」本期还剩 ${formatMinor(ov.periodRemainingMinor)}，还有 ${ov.periodRemainingDays} 天；'
-          '今天额度 ${formatMinor(ov.day.plannedMinor)}，已花 ${formatMinor(ov.day.actualExpenseMinor)}，'
-          '还能花 ${formatMinor(ov.day.remainingMinor)}。';
     }
 
     // 查询：账户余额
@@ -1824,16 +1885,297 @@ $ledgerLines$memoryBlock
           ? ''
           : '${date.substring(5, 7)} 月 ${date.substring(8, 10)} 日';
       if (dayNote.isNotEmpty) buf.write(' · $dayNote');
-      if (kind == 'expense' && date == book.todayKey) {
-        final ov = book.overviewForToday();
-        if (ov != null) {
-          buf.write('\n今天还能花 ${formatMinor(ov.day.remainingMinor)}');
-        }
+      if (kind == 'expense') {
+        buf.write('\n${_ledgerDayOverview(book, date)}');
       }
       return buf.toString();
     } catch (e) {
       return ledgerErrorText(e);
     }
+  }
+
+  /// 记账后给出一段当天概览：今天记了哪些支出，以及预算内今天还能花多少。
+  String _ledgerDayOverview(LedgerBook book, String date) {
+    final label = date == book.todayKey ? '今天' : _fullDateLabel(date);
+    final txs = book.txs.where((t) => t.isActive && t.date == date).toList()
+      ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    final expenses = txs.where((t) => t.type == 'expense').toList();
+    final refunds = txs.where((t) => t.type == 'refund').toList();
+    final buf = StringBuffer();
+    if (expenses.isEmpty) {
+      buf.write('$label还没有记支出。');
+    } else {
+      final total = expenses.fold<int>(0, (sum, t) => sum + t.amountMinor);
+      final refundTotal = refunds.fold<int>(0, (sum, t) => sum + t.amountMinor);
+      final shown = expenses.length > 6
+          ? expenses.sublist(expenses.length - 6)
+          : expenses;
+      buf.write('$label支出 ${expenses.length} 笔，共 ${formatMinor(total)}');
+      if (refundTotal > 0) buf.write('（退款 ${formatMinor(refundTotal)}）');
+      buf.writeln('：');
+      for (final t in shown) {
+        final cat = book.categoryById(t.categoryId)?.name;
+        buf.writeln(
+          '· ${t.description} ${formatMinor(t.amountMinor)}${cat == null ? '' : '（$cat）'}',
+        );
+      }
+      if (expenses.length > shown.length) {
+        buf.writeln('（只列了最近 ${shown.length} 笔）');
+      }
+    }
+    if (date == book.todayKey) {
+      final ov = book.overviewForToday();
+      if (ov != null) {
+        final rem = ov.day.remainingMinor;
+        if (rem < 0) {
+          buf.write('今天还能花 ${formatMinor(rem)}（已超出 ${formatMinor(-rem)}）');
+        } else {
+          buf.write(
+            '今天还能花 ${formatMinor(rem)}（额度 ${formatMinor(ov.day.plannedMinor)}，'
+            '已花 ${formatMinor(ov.day.actualExpenseMinor)}）',
+          );
+        }
+      }
+    }
+    return buf.toString().trimRight();
+  }
+
+  /* ---------------- 任务 / 专注概览 ---------------- */
+
+  int _focusMinutes(FocusSession s) {
+    if (!s.running) return s.min;
+    if (s.min > 0) return s.min;
+    final ms = DateTime.now().millisecondsSinceEpoch - s.startAt;
+    return ms <= 0 ? 0 : ms ~/ 60000;
+  }
+
+  String _focusSessionLine(FocusSession s) {
+    final mins = _focusMinutes(s);
+    final dur = mins <= 0 ? '不到 1 分钟' : '$mins 分钟';
+    final span = s.running ? '${s.start} 开始（进行中）' : '${s.start}–${s.end ?? ''}';
+    return '专注 $dur，$span';
+  }
+
+  String _focusSessionContextLine(FocusSession s) {
+    final base = '- ${s.title}：${_focusSessionLine(s)}';
+    final answers = s.checkIns
+        .map((c) => (c['a'] ?? '').toString().trim())
+        .where((a) => a.isNotEmpty)
+        .toList();
+    if (answers.isEmpty) return base;
+    return '$base；查岗回答：${answers.map((a) => '「$a」').join('、')}';
+  }
+
+  /// 某次任务相关专注里的查岗回答，写评价时作为参考。
+  String _taskCheckInDigest(Task task) {
+    final answers = <String>[];
+    final list =
+        _store.sessions
+            .where(
+              (s) =>
+                  s.taskId == task.id ||
+                  (s.taskId == null && s.title == task.title),
+            )
+            .toList()
+          ..sort((a, b) => a.startAt.compareTo(b.startAt));
+    for (final s in list) {
+      for (final c in s.checkIns) {
+        final a = (c['a'] ?? '').toString().trim();
+        if (a.isNotEmpty) answers.add(a);
+      }
+    }
+    if (answers.isEmpty) return '';
+    final recent = answers.length > 3
+        ? answers.sublist(answers.length - 3)
+        : answers;
+    return recent.map((a) => '「$a」').join('、');
+  }
+
+  String _reviewWithCheckIns(Task task, String base) {
+    final digest = _taskCheckInDigest(task);
+    return digest.isEmpty ? base : '$base\n查岗时你说过：$digest。';
+  }
+
+  /// 某一天的安排：任务列表 + 每项任务对应的专注时长/时间段，
+  /// 没有挂到任务上的自由专注也会单独列出来。
+  String _scheduleOverview(String date, {String? emptyHint}) {
+    final store = _store;
+    final label = date == store.today ? '今天' : _fullDateLabel(date);
+    final tasks =
+        store.tasks
+            .where((t) => t.date == date && !t.isRepeatDef && !t.dropped)
+            .toList()
+          ..sort((a, b) {
+            if (a.time.isEmpty != b.time.isEmpty) {
+              return a.time.isEmpty ? 1 : -1;
+            }
+            return a.time.compareTo(b.time);
+          });
+    final sessions = store
+        .sessionsOn(date)
+        .where((s) => _focusMinutes(s) > 0)
+        .toList();
+    if (tasks.isEmpty && sessions.isEmpty) {
+      return emptyHint ?? '$label还没有排任务。';
+    }
+    final matched = <String>{};
+    final buf = StringBuffer();
+    if (tasks.isEmpty) {
+      buf.writeln('$label还没有排任务。');
+    } else {
+      buf.writeln('$label有 ${tasks.length} 项安排：');
+      for (final task in tasks) {
+        final check = task.done ? '✓' : '○';
+        final time = task.time.isEmpty ? '待安排' : task.time;
+        buf.write('$check $time  ${task.title}');
+        final related = sessions
+            .where(
+              (s) =>
+                  s.taskId == task.id ||
+                  (s.taskId == null && s.title == task.title),
+            )
+            .toList();
+        if (related.isNotEmpty) {
+          for (final s in related) {
+            matched.add(s.id);
+          }
+          final parts = related.map(_focusSessionLine).join('；');
+          final total = related.fold<int>(
+            0,
+            (sum, s) => sum + _focusMinutes(s),
+          );
+          buf.write(
+            '\n   ↳ $parts${related.length > 1 ? '（共 $total 分钟）' : ''}',
+          );
+        }
+        buf.writeln();
+      }
+    }
+    final loose = sessions.where((s) => !matched.contains(s.id)).toList();
+    if (loose.isNotEmpty) {
+      buf.writeln('$label专注：');
+      for (final s in loose) {
+        buf.writeln('· ${s.title}  ${_focusSessionLine(s)}');
+      }
+    }
+    return buf.toString().trimRight();
+  }
+
+  bool _looksLikeCategoryCommand(String text) {
+    if (!RegExp(r'(分类|类目)').hasMatch(text)) return false;
+    if (RegExp(r'(怎么|如何|在哪|哪里|为什么|为啥)').hasMatch(text)) return false;
+    return RegExp(
+      r'(创建|新建|添加|增加|新增|加一个|加个|加一项|加项|建一个|建个|弄一个|弄个|设一个|设个|来一个|来个)',
+    ).hasMatch(text);
+  }
+
+  String _cleanCategoryName(String raw) {
+    var s = raw.trim();
+    s = s.replaceAll(RegExp(r'^[\s:：,，、]+'), '');
+    s = s.replaceAll(RegExp(r'[。.!！?？~～]+$'), '');
+    s = s.replaceAll(RegExp(r'(?:吧|呀|哦|喔|哈|啦|呗|呢)+$'), '');
+    s = s.replaceAll(RegExp(r'''^[「『“"'‘]+|[」』”"'’]+$'''), '');
+    s = s.replaceAll(RegExp(r'\s+'), '');
+    return s.trim();
+  }
+
+  String? _categoryNameFromText(String text) {
+    String? raw;
+    final quoted = RegExp(
+      r'''[「『“"'‘]([^」』”"'’]{1,16})[」』”"'’]''',
+    ).firstMatch(text);
+    if (quoted != null) raw = quoted.group(1);
+    raw ??= RegExp(
+      r'(?:叫做?|名字(?:叫做?|是)?|名为)\s*[:：]?\s*(.+)$',
+    ).firstMatch(text)?.group(1);
+    raw ??= RegExp(
+      r'(?:分类|类目)\s*(?:叫做?|名字(?:叫|是)?|为|是)?\s*[:：]?\s*(.+)$',
+    ).firstMatch(text)?.group(1);
+    raw ??= RegExp(
+      r'(?:创建|新建|添加|增加|新增|加|建|弄|设|来)(?:一个|个|一项|项)?\s*(?:新的?)?\s*(?:支出|收入)?\s*(?:分类|类目)?\s*([^\s，,。.!！?？]{1,12}?)\s*(?:支出|收入)?\s*(?:分类|类目)$',
+    ).firstMatch(text)?.group(1);
+    if (raw == null) return null;
+    var name = _cleanCategoryName(raw);
+    name = name.replaceFirst(
+      RegExp(
+        r'^(?:里|中|内|里面|下面)?(?:再)?(?:添加|增加|新增|创建|新建|加|建|弄|设|来)(?:一个|个|一项|项)?(?:新的?)?',
+      ),
+      '',
+    );
+    name = name.replaceFirst(RegExp(r'(?:分类|类目)$'), '');
+    name = name.replaceFirst(RegExp(r'^(?:分类|类目)'), '');
+    name = _cleanCategoryName(name);
+    if (name.isEmpty) return null;
+    if (RegExp(r'^(?:一个|个|新的?|分类|类目|支出|收入|吧|呀|哦|呢)$').hasMatch(name)) {
+      return null;
+    }
+    return name;
+  }
+
+  String _createLedgerCategory(LedgerBook book, String name, String type) {
+    final label = type == 'income' ? '收入分类' : '支出分类';
+    final clean = name.trim();
+    if (clean.isEmpty) {
+      return '分类名不能是空的，再告诉我一次？比如「宠物」。';
+    }
+    if (clean.length > 12) {
+      return '分类名短一点，12 字以内哦。';
+    }
+    if (book.categoriesOf(type).any((c) => c.name == clean)) {
+      return '钱袋里已经有「$clean」这个$label了，不用重复建。';
+    }
+    try {
+      final created = book.addCategory(
+        name: clean,
+        type: type,
+        emoji: _categoryEmojiFor(clean, type),
+        color: _categoryColorFor(clean, type),
+      );
+      return '给钱袋加好了$label「${created.name}」${created.emoji}。\n'
+          '在「我的 → 钱袋 → 设置 → $label」里能看到，也能继续改图标和颜色；记一笔时就能选它了。';
+    } catch (e) {
+      return ledgerErrorText(e);
+    }
+  }
+
+  String _categoryEmojiFor(String name, String type) {
+    final rules = <(String, String)>[
+      (r'(宠物|猫|狗|主子|毛孩子)', '🐾'),
+      (r'(奶茶|咖啡|饮品|饮料)', '🧋'),
+      (r'(健身|运动|跑步|瑜伽|游泳)', '🏃'),
+      (r'(旅行|旅游|出行|机票|酒店)', '✈️'),
+      (r'(美妆|护肤|化妆|美容)', '💄'),
+      (r'(游戏|电竞)', '🎮'),
+      (r'(书|学习|课程|培训|考试)', '📚'),
+      (r'(房租|住房|物业|水电)', '🏠'),
+      (r'(医疗|健康|药|看病)', '💊'),
+      (r'(人情|礼物|红包|份子)', '🎁'),
+      (r'(副业|兼职|外快)', '💼'),
+      (r'(工资|薪水|薪资)', '💰'),
+    ];
+    for (final rule in rules) {
+      if (RegExp(rule.$1).hasMatch(name)) return rule.$2;
+    }
+    return type == 'income' ? '💰' : '🏷️';
+  }
+
+  int _categoryColorFor(String name, String type) {
+    final palette = type == 'income'
+        ? const [0xFF6FA287, 0xFF7BA7BC, 0xFFD98CAE, 0xFFE0B354]
+        : const [
+            0xFFE8A87C,
+            0xFF7BA7BC,
+            0xFFD98CAE,
+            0xFF9B8EC4,
+            0xFFE0B354,
+            0xFF8AB98F,
+            0xFFC98B8B,
+          ];
+    var sum = 0;
+    for (final c in name.codeUnits) {
+      sum += c;
+    }
+    return palette[sum % palette.length];
   }
 
   String? _guessLedgerCategory(LedgerBook book, String desc, String kind) {
@@ -2028,28 +2370,27 @@ $ledgerLines$memoryBlock
       );
     }
 
+    if (RegExp(
+      r'(专注|计时).*(多久|多长时间|多长|记录|情况|统计|几次|什么时候|时间段)'
+      r'|(今天|今日).*(专注|计时).*(了吗|多少|没|记录|情况)',
+    ).hasMatch(text)) {
+      return (
+        text: _scheduleOverview(
+          _store.today,
+          emptyHint: '今天还没有专注记录。想开始的话，说「开始专注」就行。',
+        ),
+        taskId: null,
+      );
+    }
+
     if (_isScheduleQuery(text)) {
-      final today =
-          _store.tasks
-              .where(
-                (task) =>
-                    task.date == _store.today &&
-                    !task.isRepeatDef &&
-                    !task.dropped,
-              )
-              .toList()
-            ..sort((a, b) => a.time.compareTo(b.time));
-      if (today.isEmpty) {
-        return (text: '今天还没有排任务。要不要直接告诉本猫一件要做的事？', taskId: null);
-      }
-      final rows = today
-          .map((task) {
-            final check = task.done ? '✓' : '○';
-            final time = task.time.isEmpty ? '待安排' : task.time;
-            return '$check $time  ${task.title}';
-          })
-          .join('\n');
-      return (text: '今天的安排：\n$rows', taskId: null);
+      return (
+        text: _scheduleOverview(
+          _store.today,
+          emptyHint: '今天还没有排任务。要不要直接告诉本猫一件要做的事？',
+        ),
+        taskId: null,
+      );
     }
 
     final deleteRequest = _deleteTarget(text);
@@ -2105,10 +2446,12 @@ $ledgerLines$memoryBlock
       } else {
         _finishStage = 'slip';
       }
+      final digest = _taskCheckInDigest(task);
+      final checkInLine = digest.isEmpty ? '' : '\n本猫查岗时你说过：$digest。';
       return (
         text: mins < 20
-            ? '${verdict.say}\n「${task.title}」已经给你记下啦。'
-            : '${verdict.say}\n小声问一句：有没有溜号？',
+            ? '${verdict.say}\n「${task.title}」已经给你记下啦。$checkInLine\n小声问一句：有没有溜号？'
+            : '${verdict.say}$checkInLine\n小声问一句：有没有溜号？',
         taskId: task.id,
       );
     }
@@ -2139,10 +2482,18 @@ $ledgerLines$memoryBlock
         steps: suggestSteps(parsed.title),
       );
       _lastTaskId = task.id;
+      final head =
+          '好啦！我把「${task.title}」记进日程了。${task.time.isEmpty ? '' : '\n${task.date} · ${task.time}'}\n'
+          '本猫顺手拆成了 ${task.steps.length} 步，先做第一步就行。';
+      final hasFocus = _store
+          .sessionsOn(task.date)
+          .any((s) => _focusMinutes(s) > 0);
+      if (!hasFocus) {
+        return (text: '$head\n\n准备好开干了吗？想现在开始就说「开始专注」。', taskId: task.id);
+      }
+      final overview = _scheduleOverview(task.date);
       return (
-        text:
-            '好啦！我把「${task.title}」记进日程了。${task.time.isEmpty ? '' : '\n${task.date} · ${task.time}'}\n'
-            '本猫顺手拆成了 ${task.steps.length} 步，先做第一步就行。要不要现在开始专注？',
+        text: '$head\n\n$overview\n\n准备好开干了吗？想现在开始就说「开始专注」。',
         taskId: task.id,
       );
     }
@@ -2158,7 +2509,10 @@ $ledgerLines$memoryBlock
       final distracted = _slipAnswer(text);
       if (distracted == null) return '本猫是在问有没有溜号啦～回“有”或“没有”就行。';
       _finishDistracted = distracted;
-      _store.updateTask(task, review: distracted ? '溜号了，扣一分。' : '棒棒哒！');
+      _store.updateTask(
+        task,
+        review: _reviewWithCheckIns(task, distracted ? '溜号了，扣一分。' : '棒棒哒！'),
+      );
       _pendingFinish = null;
       _finishStage = null;
       return distracted
@@ -2169,7 +2523,10 @@ $ledgerLines$memoryBlock
       final distracted = _slipAnswer(text);
       if (distracted == null) return '老实告诉猫嘛～有没有溜号？回“有”或“没有”就好。';
       _finishDistracted = distracted;
-      _store.updateTask(task, review: distracted ? '溜号了，扣一分。' : '非常不错');
+      _store.updateTask(
+        task,
+        review: _reviewWithCheckIns(task, distracted ? '溜号了，扣一分。' : '非常不错'),
+      );
       _finishStage = 'feeling';
       return '${distracted ? '哼哼哼~不过完成任务就很棒了。' : '棒棒哒！'}感觉怎么样，累不累？';
     }
@@ -2179,12 +2536,19 @@ $ledgerLines$memoryBlock
         final review = _finishDistracted
             ? '溜号了，不过能完成还是很棒啦，快休息吧。'
             : (_finishMinutes >= 60 ? '恐怖如斯的专注力，快休息吧。' : '专注了一段时间，辛苦啦，休息一下吧。');
-        _store.updateTask(task, note: '任务完成，但人累了', review: review);
+        _store.updateTask(
+          task,
+          note: '任务完成，但人累了',
+          review: _reviewWithCheckIns(task, review),
+        );
       } else {
         _store.updateTask(
           task,
           note: '',
-          review: _finishDistracted ? '溜号了，扣一分。' : '非常不错',
+          review: _reviewWithCheckIns(
+            task,
+            _finishDistracted ? '溜号了，扣一分。' : '非常不错',
+          ),
         );
       }
       final rest = (_finishMinutes * .2).round().clamp(1, 60);

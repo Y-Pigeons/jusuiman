@@ -119,9 +119,10 @@ class Task {
     final base = switch (repeat) {
       'daily' => '每天',
       'weekdays' => '工作日',
-      'weekly' => repeatDays.isEmpty
-          ? '每周'
-          : '每周${repeatDays.map((d) => weekCn[d % 7]).join('')}',
+      'weekly' =>
+        repeatDays.isEmpty
+            ? '每周'
+            : '每周${repeatDays.map((d) => weekCn[d % 7]).join('')}',
       'monthly' => '每月',
       'every' => '每 $repeatEvery 天',
       _ => '',
@@ -132,71 +133,74 @@ class Task {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'title': title,
-        'date': date,
-        'time': time,
-        'dur': dur,
-        'tag': tag,
-        'status': status,
-        'source': source,
-        'focusMin': focusMin,
-        'carry': carry,
-        'note': note,
-        'review': review,
-        'doneAt': doneAt,
-        'steps': steps,
-        'stepDone': stepDone,
-        'remind': remind,
-        'remindLead': remindLead,
-        'nag': nag,
-        'nagEvery': nagEvery,
-        'reminded': reminded,
-        'nagCount': nagCount,
-        'nagPausedUntil': nagPausedUntil,
-        'lastNagAt': lastNagAt,
-        'repeat': repeat,
-        'repeatDays': repeatDays,
-        'repeatEvery': repeatEvery,
-        'repeatUntil': repeatUntil,
-        'weeklySummary': weeklySummary,
-        'seriesId': seriesId,
-      };
+    'id': id,
+    'title': title,
+    'date': date,
+    'time': time,
+    'dur': dur,
+    'tag': tag,
+    'status': status,
+    'source': source,
+    'focusMin': focusMin,
+    'carry': carry,
+    'note': note,
+    'review': review,
+    'doneAt': doneAt,
+    'steps': steps,
+    'stepDone': stepDone,
+    'remind': remind,
+    'remindLead': remindLead,
+    'nag': nag,
+    'nagEvery': nagEvery,
+    'reminded': reminded,
+    'nagCount': nagCount,
+    'nagPausedUntil': nagPausedUntil,
+    'lastNagAt': lastNagAt,
+    'repeat': repeat,
+    'repeatDays': repeatDays,
+    'repeatEvery': repeatEvery,
+    'repeatUntil': repeatUntil,
+    'weeklySummary': weeklySummary,
+    'seriesId': seriesId,
+  };
 
   factory Task.fromJson(Map<String, dynamic> j) => Task(
-        id: j['id'] as String,
-        title: (j['title'] ?? '') as String,
-        date: (j['date'] ?? '') as String,
-        time: (j['time'] ?? '') as String,
-        dur: (j['dur'] as num?)?.toInt() ?? 25,
-        tag: (j['tag'] ?? '工作') as String,
-        status: (j['status'] ?? 'todo') as String,
-        source: (j['source'] ?? 'manual') as String,
-        focusMin: (j['focusMin'] as num?)?.toInt() ?? 0,
-        carry: (j['carry'] as num?)?.toInt() ?? 0,
-        note: (j['note'] ?? '') as String,
-        review: (j['review'] ?? '') as String,
-        doneAt: j['doneAt'] as String?,
-        steps: ((j['steps'] as List?) ?? const []).map((e) => e.toString()).toList(),
-        stepDone: ((j['stepDone'] as List?) ?? const [])
-            .map((e) => e == true)
-            .toList(),
-        remind: j['remind'] as bool? ?? true,
-        remindLead: (j['remindLead'] as num?)?.toInt() ?? 0,
-        nag: j['nag'] as bool? ?? false,
-        nagEvery: (j['nagEvery'] as num?)?.toInt() ?? 5,
-        reminded: j['reminded'] as String?,
-        nagCount: (j['nagCount'] as num?)?.toInt() ?? 0,
-        nagPausedUntil: (j['nagPausedUntil'] as num?)?.toInt(),
-        lastNagAt: (j['lastNagAt'] as num?)?.toInt(),
-        repeat: (j['repeat'] ?? 'none') as String,
-        repeatDays:
-            ((j['repeatDays'] as List?) ?? const []).map((e) => (e as num).toInt()).toList(),
-        repeatEvery: (j['repeatEvery'] as num?)?.toInt() ?? 2,
-        repeatUntil: (j['repeatUntil'] ?? '') as String,
-        weeklySummary: j['weeklySummary'] as bool? ?? false,
-        seriesId: (j['seriesId'] ?? '') as String,
-      );
+    id: j['id'] as String,
+    title: (j['title'] ?? '') as String,
+    date: (j['date'] ?? '') as String,
+    time: (j['time'] ?? '') as String,
+    dur: (j['dur'] as num?)?.toInt() ?? 25,
+    tag: (j['tag'] ?? '工作') as String,
+    status: (j['status'] ?? 'todo') as String,
+    source: (j['source'] ?? 'manual') as String,
+    focusMin: (j['focusMin'] as num?)?.toInt() ?? 0,
+    carry: (j['carry'] as num?)?.toInt() ?? 0,
+    note: (j['note'] ?? '') as String,
+    review: (j['review'] ?? '') as String,
+    doneAt: j['doneAt'] as String?,
+    steps: ((j['steps'] as List?) ?? const [])
+        .map((e) => e.toString())
+        .toList(),
+    stepDone: ((j['stepDone'] as List?) ?? const [])
+        .map((e) => e == true)
+        .toList(),
+    remind: j['remind'] as bool? ?? true,
+    remindLead: (j['remindLead'] as num?)?.toInt() ?? 0,
+    nag: j['nag'] as bool? ?? false,
+    nagEvery: (j['nagEvery'] as num?)?.toInt() ?? 5,
+    reminded: j['reminded'] as String?,
+    nagCount: (j['nagCount'] as num?)?.toInt() ?? 0,
+    nagPausedUntil: (j['nagPausedUntil'] as num?)?.toInt(),
+    lastNagAt: (j['lastNagAt'] as num?)?.toInt(),
+    repeat: (j['repeat'] ?? 'none') as String,
+    repeatDays: ((j['repeatDays'] as List?) ?? const [])
+        .map((e) => (e as num).toInt())
+        .toList(),
+    repeatEvery: (j['repeatEvery'] as num?)?.toInt() ?? 2,
+    repeatUntil: (j['repeatUntil'] ?? '') as String,
+    weeklySummary: j['weeklySummary'] as bool? ?? false,
+    seriesId: (j['seriesId'] ?? '') as String,
+  );
 }
 
 /// 一段专注：开始时间、结束时间、熬了多少分钟。
@@ -215,7 +219,8 @@ class FocusSession {
     this.done = false,
     this.beat,
     this.segs = const [],
-  });
+    List<Map<String, dynamic>>? checkIns,
+  }) : checkIns = checkIns ?? [];
 
   String id;
   String? taskId;
@@ -234,10 +239,15 @@ class FocusSession {
   /// 最后一段如果还开着，结束时间是 0。
   List<List<int>> segs;
 
+  /// 专注期间的随机查岗记录：{at, q, a}。a 为空表示当时没回。
+  /// 用户回答只作为之后写评价时的参考，不自动扣分。
+  List<Map<String, dynamic>> checkIns;
+
   bool get running => endAt == null;
 
   /// 真的在专注的那些段（去掉还没收尾的）
-  List<List<int>> get doneSegs => segs.where((s) => s.length > 1 && s[1] > s[0]).toList();
+  List<List<int>> get doneSegs =>
+      segs.where((s) => s.length > 1 && s[1] > s[0]).toList();
 
   /// 中间停过（不止一段）
   bool get broken => doneSegs.length > 1;
@@ -261,39 +271,45 @@ class FocusSession {
   String get durText => '$min 分钟';
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'taskId': taskId,
-        'title': title,
-        'date': date,
-        'startAt': startAt,
-        'endAt': endAt,
-        'start': start,
-        'end': end,
-        'min': min,
-        'sec': sec,
-        'done': done,
-        'beat': beat,
-        'segs': segs,
-      };
+    'id': id,
+    'taskId': taskId,
+    'title': title,
+    'date': date,
+    'startAt': startAt,
+    'endAt': endAt,
+    'start': start,
+    'end': end,
+    'min': min,
+    'sec': sec,
+    'done': done,
+    'beat': beat,
+    'segs': segs,
+    'checkIns': checkIns,
+  };
 
   factory FocusSession.fromJson(Map<String, dynamic> j) => FocusSession(
-        id: j['id'] as String,
-        taskId: j['taskId'] as String?,
-        title: (j['title'] ?? '自由专注') as String,
-        date: (j['date'] ?? '') as String,
-        startAt: (j['startAt'] as num?)?.toInt() ?? 0,
-        endAt: (j['endAt'] as num?)?.toInt(),
-        start: (j['start'] ?? '') as String,
-        end: j['end'] as String?,
-        min: (j['min'] as num?)?.toInt() ?? 0,
-        sec: (j['sec'] as num?)?.toInt() ?? 0,
-        done: j['done'] as bool? ?? false,
-        beat: (j['beat'] as num?)?.toInt(),
-        segs: (j['segs'] as List?)
-                ?.map((e) => (e as List).map((n) => (n as num).toInt()).toList())
-                .toList() ??
-            const [],
-      );
+    id: j['id'] as String,
+    taskId: j['taskId'] as String?,
+    title: (j['title'] ?? '自由专注') as String,
+    date: (j['date'] ?? '') as String,
+    startAt: (j['startAt'] as num?)?.toInt() ?? 0,
+    endAt: (j['endAt'] as num?)?.toInt(),
+    start: (j['start'] ?? '') as String,
+    end: j['end'] as String?,
+    min: (j['min'] as num?)?.toInt() ?? 0,
+    sec: (j['sec'] as num?)?.toInt() ?? 0,
+    done: j['done'] as bool? ?? false,
+    beat: (j['beat'] as num?)?.toInt(),
+    segs:
+        (j['segs'] as List?)
+            ?.map((e) => (e as List).map((n) => (n as num).toInt()).toList())
+            .toList() ??
+        const [],
+    checkIns: ((j['checkIns'] as List?) ?? const [])
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList(),
+  );
 
   static FocusSession demo({
     required String id,
@@ -321,7 +337,7 @@ class FocusSession {
       done: true,
       beat: to.millisecondsSinceEpoch,
       segs: [
-        [from.millisecondsSinceEpoch, to.millisecondsSinceEpoch]
+        [from.millisecondsSinceEpoch, to.millisecondsSinceEpoch],
       ],
     );
   }
@@ -404,33 +420,34 @@ class Habit {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'title': title,
-        'emoji': emoji,
-        'target': target,
-        'unit': unit,
-        'repeat': repeat,
-        'days': days,
-        'tone': tone,
-        'createdAt': createdAt,
-        'done': done,
-        'archived': archived,
-      };
+    'id': id,
+    'title': title,
+    'emoji': emoji,
+    'target': target,
+    'unit': unit,
+    'repeat': repeat,
+    'days': days,
+    'tone': tone,
+    'createdAt': createdAt,
+    'done': done,
+    'archived': archived,
+  };
 
   factory Habit.fromJson(Map<String, dynamic> j) => Habit(
-        id: j['id'] as String,
-        title: (j['title'] ?? '') as String,
-        emoji: (j['emoji'] ?? '✅') as String,
-        target: (j['target'] as num?)?.toInt() ?? 1,
-        unit: (j['unit'] ?? '') as String,
-        repeat: (j['repeat'] ?? 'daily') as String,
-        days: ((j['days'] as List?) ?? const [])
-            .map((e) => (e as num).toInt())
-            .toList(),
-        tone: (j['tone'] ?? 'sage') as String,
-        createdAt: (j['createdAt'] as num?)?.toInt() ?? 0,
-        done: ((j['done'] as Map?) ?? const {})
-            .map((k, v) => MapEntry(k.toString(), (v as num).toInt())),
-        archived: j['archived'] as bool? ?? false,
-      );
+    id: j['id'] as String,
+    title: (j['title'] ?? '') as String,
+    emoji: (j['emoji'] ?? '✅') as String,
+    target: (j['target'] as num?)?.toInt() ?? 1,
+    unit: (j['unit'] ?? '') as String,
+    repeat: (j['repeat'] ?? 'daily') as String,
+    days: ((j['days'] as List?) ?? const [])
+        .map((e) => (e as num).toInt())
+        .toList(),
+    tone: (j['tone'] ?? 'sage') as String,
+    createdAt: (j['createdAt'] as num?)?.toInt() ?? 0,
+    done: ((j['done'] as Map?) ?? const {}).map(
+      (k, v) => MapEntry(k.toString(), (v as num).toInt()),
+    ),
+    archived: j['archived'] as bool? ?? false,
+  );
 }

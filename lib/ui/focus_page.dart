@@ -69,6 +69,14 @@ class _FocusScreenState extends State<FocusScreen> {
   late DateTime _deadline;
   DateTime? _pausedAt;
 
+  /// 专注时随机查岗：问一句「在干什么」，不回也没关系。
+  final _rng = math.Random();
+  final _checkInCtrl = TextEditingController();
+  Timer? _checkInTimer;
+  Timer? _checkInHideTimer;
+  bool _checkInOpen = false;
+  String _checkInQuestion = '';
+
   @override
   void initState() {
     super.initState();
@@ -81,6 +89,71 @@ class _FocusScreenState extends State<FocusScreen> {
     // 锁屏 / 切出去也能收到「时间到了」
     Reminders.armFocusEnd(_deadline, widget.task?.title ?? '自由专注');
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+    _scheduleCheckIn(first: true);
+  }
+
+  void _scheduleCheckIn({bool first = false}) {
+    _checkInTimer?.cancel();
+    if (_finished || _closed || _paused) return;
+    // 第一次早一点，之后随机间隔，不固定节奏，免得像闹钟。
+    final seconds = first
+        ? 80 +
+              _rng.nextInt(110) // 1 分 20 秒 ~ 3 分 10 秒
+        : 150 + _rng.nextInt(211); // 2 分 30 秒 ~ 6 分钟
+    _checkInTimer = Timer(Duration(seconds: seconds), _showCheckIn);
+  }
+
+  void _showCheckIn() {
+    if (_closed || _finished || _paused || _left <= 20) return;
+    const questions = [
+      '本猫来查岗：现在在干什么呀？',
+      '查岗时间～刚才在做什么？',
+      '本猫悄悄探头：现在在干嘛呢？',
+      '还在专注吗？现在在做什么？',
+    ];
+    final question = questions[_rng.nextInt(questions.length)];
+    widget.store.addFocusCheckIn(_session, question);
+    setState(() {
+      _checkInQuestion = question;
+      _checkInOpen = true;
+    });
+    _checkInCtrl.clear();
+    _checkInHideTimer?.cancel();
+    // 不回也没关系：过一会儿自己收起，不追着问。
+    _checkInHideTimer = Timer(const Duration(seconds: 45), () {
+      if (!mounted || !_checkInOpen) return;
+      setState(() => _checkInOpen = false);
+      _scheduleCheckIn();
+    });
+  }
+
+  void _answerCheckIn() {
+    final answer = _checkInCtrl.text.trim();
+    if (answer.isEmpty) {
+      _skipCheckIn();
+      return;
+    }
+    widget.store.answerFocusCheckIn(_session, answer);
+    _checkInCtrl.clear();
+    _checkInHideTimer?.cancel();
+    setState(() => _checkInOpen = false);
+    HapticFeedback.selectionClick();
+    showToast(context, '记下了，继续专注吧。');
+    _scheduleCheckIn();
+  }
+
+  void _skipCheckIn() {
+    _checkInHideTimer?.cancel();
+    _checkInCtrl.clear();
+    if (_checkInOpen) setState(() => _checkInOpen = false);
+    _scheduleCheckIn();
+  }
+
+  void _stopCheckIns() {
+    _checkInTimer?.cancel();
+    _checkInHideTimer?.cancel();
+    _checkInTimer = null;
+    _checkInHideTimer = null;
   }
 
   void _tick() {
@@ -105,7 +178,11 @@ class _FocusScreenState extends State<FocusScreen> {
 
   void _finishByTimer() {
     if (_finished) return;
-    setState(() => _finished = true);
+    _stopCheckIns();
+    setState(() {
+      _finished = true;
+      _checkInOpen = false;
+    });
     Reminders.disarmFocusEnd();
     widget.store.endFocus(completed: true, capMin: _total ~/ 60);
     HapticFeedback.mediumImpact();
@@ -114,6 +191,7 @@ class _FocusScreenState extends State<FocusScreen> {
   void _quit() {
     if (_closed) return;
     _closed = true;
+    _stopCheckIns();
     _timer?.cancel();
     Reminders.disarmFocusEnd();
     // 网页版的规矩：停在这儿也算数，不足一分钟记一分钟，算完成
@@ -133,6 +211,7 @@ class _FocusScreenState extends State<FocusScreen> {
   void _complete() {
     final task = widget.task;
     if (task != null) {
+      _stopCheckIns();
       _timer?.cancel();
       Reminders.disarmFocusEnd();
       _finished = true;
@@ -154,6 +233,10 @@ class _FocusScreenState extends State<FocusScreen> {
       _paused = !_paused;
       if (_paused) {
         _pausedAt = DateTime.now();
+        _checkInTimer?.cancel();
+        _checkInHideTimer?.cancel();
+        _checkInOpen = false;
+        _checkInCtrl.clear();
         widget.store.pauseFocus();
       } else if (_pausedAt != null) {
         // 暂停的时间不算在专注里：把结束时刻往后推
@@ -162,6 +245,7 @@ class _FocusScreenState extends State<FocusScreen> {
         widget.store.resumeFocus();
         // 结束时刻变了，「时间到了」那声也跟着挪
         Reminders.armFocusEnd(_deadline, widget.task?.title ?? '自由专注');
+        _scheduleCheckIn();
       }
     });
     HapticFeedback.selectionClick();
@@ -169,6 +253,8 @@ class _FocusScreenState extends State<FocusScreen> {
 
   @override
   void dispose() {
+    _stopCheckIns();
+    _checkInCtrl.dispose();
     _timer?.cancel();
     // 直接按返回键：把这段收尾，别留个永远开着的记录
     if (!_closed) {
@@ -359,6 +445,15 @@ class _FocusScreenState extends State<FocusScreen> {
                         ),
                       ),
                     ),
+                    if (_checkInOpen) ...[
+                      _CheckInCard(
+                        question: _checkInQuestion,
+                        controller: _checkInCtrl,
+                        onSubmit: _answerCheckIn,
+                        onSkip: _skipCheckIn,
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     Row(
                       children: [
                         Expanded(
@@ -387,6 +482,126 @@ class _FocusScreenState extends State<FocusScreen> {
   int _todayCount() {
     final n = widget.store.sessionsOn(dayKey(DateTime.now())).length;
     return math.max(1, n);
+  }
+}
+
+class _CheckInCard extends StatelessWidget {
+  const _CheckInCard({
+    required this.question,
+    required this.controller,
+    required this.onSubmit,
+    required this.onSkip,
+  });
+
+  final String question;
+  final TextEditingController controller;
+  final VoidCallback onSubmit;
+  final VoidCallback onSkip;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 11, 12, 10),
+      decoration: BoxDecoration(
+        color: const Color(0x1FFFFFFF),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0x2EFFFFFF)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              ClipOval(
+                child: Image.asset(
+                  catFace,
+                  width: 24,
+                  height: 24,
+                  fit: BoxFit.cover,
+                  gaplessPlayback: true,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  question,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: Color(0xF2F6F2E7),
+                    height: 1.4,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: controller,
+            onSubmitted: (_) => onSubmit(),
+            style: const TextStyle(fontSize: 12.5, color: YC.focusInk),
+            cursorColor: YC.focusRing,
+            decoration: InputDecoration(
+              hintText: '回一句，给之后的评价做参考（不回也没关系）',
+              hintStyle: const TextStyle(
+                fontSize: 11,
+                color: Color(0x80F6F2E7),
+              ),
+              isDense: true,
+              filled: true,
+              fillColor: const Color(0x1AFFFFFF),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 9,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide.none,
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(
+                onPressed: onSkip,
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, 30),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: const Text(
+                  '先不回',
+                  style: TextStyle(fontSize: 11.5, color: Color(0xB3F6F2E7)),
+                ),
+              ),
+              const SizedBox(width: 4),
+              TextButton(
+                onPressed: onSubmit,
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, 30),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  backgroundColor: YC.focusRing,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                child: const Text(
+                  '回一句',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: YC.focusBtnInk,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 }
 

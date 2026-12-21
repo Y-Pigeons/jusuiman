@@ -137,15 +137,18 @@ class Store extends ChangeNotifier {
           .toList();
       sops = j['sops'] is List
           ? (j['sops'] as List)
-              .map((e) => SopItem.fromJson(Map<String, dynamic>.from(e as Map)))
-              .toList()
+                .map(
+                  (e) => SopItem.fromJson(Map<String, dynamic>.from(e as Map)),
+                )
+                .toList()
           : _defaultSops();
       dayTemplates = j['dayTemplates'] is List
           ? (j['dayTemplates'] as List)
-              .map(
-                (e) => DayTemplate.fromJson(Map<String, dynamic>.from(e as Map)),
-              )
-              .toList()
+                .map(
+                  (e) =>
+                      DayTemplate.fromJson(Map<String, dynamic>.from(e as Map)),
+                )
+                .toList()
           : _defaultDayTemplates();
       ledger = LedgerBook.fromJson(j['ledger'])..onChange = save;
       active = sessions
@@ -447,39 +450,38 @@ class Store extends ChangeNotifier {
   static List<DayTemplate> defaultDayTemplates() => _defaultDayTemplates();
 
   static List<DayTemplate> _defaultDayTemplates() => [
-        DayTemplate(
-          id: 'tpl_workday',
-          name: '工作日',
-          items: [
-            TemplateItem(title: '喝水', time: '07:30'),
-            TemplateItem(title: '10 分钟拉伸', time: '07:45'),
-            TemplateItem(title: '看今天三件事', time: '08:10'),
-            TemplateItem(title: '第一件事 90 分钟', time: '09:00'),
-            TemplateItem(title: '午休 20 分钟', time: '13:00'),
-            TemplateItem(title: '下午只推进一件', time: '14:00'),
-            TemplateItem(title: '一句话复盘', time: '21:30'),
-            TemplateItem(title: '22:30 放下手机', time: '22:30'),
-          ],
-        ),
-        DayTemplate(
-          id: 'tpl_weekend',
-          name: '周末',
-          items: [
-            TemplateItem(title: '慢慢吃早饭', time: '09:00'),
-            TemplateItem(title: '洗床单', time: '10:00'),
-            TemplateItem(title: '采购一周菜', time: '11:00'),
-            TemplateItem(title: '散步 30 分钟', time: '15:00'),
-            TemplateItem(title: '整理房间 20 分钟', time: '16:00'),
-            TemplateItem(title: '给家里打个电话', time: '17:00'),
-            TemplateItem(title: '准备明天衣服', time: '21:00'),
-            TemplateItem(title: '22:30 放下手机', time: '22:30'),
-          ],
-        ),
-      ];
+    DayTemplate(
+      id: 'tpl_workday',
+      name: '工作日',
+      items: [
+        TemplateItem(title: '喝水', time: '07:30'),
+        TemplateItem(title: '10 分钟拉伸', time: '07:45'),
+        TemplateItem(title: '看今天三件事', time: '08:10'),
+        TemplateItem(title: '第一件事 90 分钟', time: '09:00'),
+        TemplateItem(title: '午休 20 分钟', time: '13:00'),
+        TemplateItem(title: '下午只推进一件', time: '14:00'),
+        TemplateItem(title: '一句话复盘', time: '21:30'),
+        TemplateItem(title: '22:30 放下手机', time: '22:30'),
+      ],
+    ),
+    DayTemplate(
+      id: 'tpl_weekend',
+      name: '周末',
+      items: [
+        TemplateItem(title: '慢慢吃早饭', time: '09:00'),
+        TemplateItem(title: '洗床单', time: '10:00'),
+        TemplateItem(title: '采购一周菜', time: '11:00'),
+        TemplateItem(title: '散步 30 分钟', time: '15:00'),
+        TemplateItem(title: '整理房间 20 分钟', time: '16:00'),
+        TemplateItem(title: '给家里打个电话', time: '17:00'),
+        TemplateItem(title: '准备明天衣服', time: '21:00'),
+        TemplateItem(title: '22:30 放下手机', time: '22:30'),
+      ],
+    ),
+  ];
 
   /// 演示数据：往前第 n 天的 dayKey
-  String _back(int n) =>
-      dayKey(DateTime.now().subtract(Duration(days: n)));
+  String _back(int n) => dayKey(DateTime.now().subtract(Duration(days: n)));
 
   /* ---------------- 查询 ---------------- */
   Task? byId(String? id) {
@@ -647,8 +649,7 @@ class Store extends ChangeNotifier {
         record['mood'] = m;
       }
     }
-    if (date != null &&
-        RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(date.trim())) {
+    if (date != null && RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(date.trim())) {
       record['date'] = date.trim();
     }
     record['updatedAt'] = DateTime.now().toIso8601String();
@@ -855,10 +856,7 @@ class Store extends ChangeNotifier {
 
   /// 历史最长连续天数
   int habitLongest(Habit h) {
-    final keys = h.done.keys
-        .where((k) => h.countOn(k) > 0)
-        .toList()
-      ..sort();
+    final keys = h.done.keys.where((k) => h.countOn(k) > 0).toList()..sort();
     if (keys.isEmpty) return 0;
     var best = 0;
     var run = 0;
@@ -1010,7 +1008,9 @@ class Store extends ChangeNotifier {
     if (target != null) g.target = target < 0 ? 0 : target;
     if (progress != null) {
       final max = g.target > 0 ? g.target : null;
-      g.progress = progress < 0 ? 0 : (max != null && progress > max ? max : progress);
+      g.progress = progress < 0
+          ? 0
+          : (max != null && progress > max ? max : progress);
     }
     if (unit != null && unit.trim().isNotEmpty) g.unit = unit.trim();
     if (note != null) g.note = note.trim();
@@ -1187,10 +1187,8 @@ class Store extends ChangeNotifier {
 
   /* ---------------- 流程（SOP） ---------------- */
 
-  List<String> _cleanSteps(List<String> steps) => steps
-      .map((s) => s.trim())
-      .where((s) => s.isNotEmpty)
-      .toList();
+  List<String> _cleanSteps(List<String> steps) =>
+      steps.map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
 
   SopItem addSop({required String title, required List<String> steps}) {
     seq++;
@@ -1235,11 +1233,7 @@ class Store extends ChangeNotifier {
     save();
   }
 
-  void updateTemplateItem(
-    TemplateItem item, {
-    String? title,
-    String? time,
-  }) {
+  void updateTemplateItem(TemplateItem item, {String? title, String? time}) {
     if (title != null && title.trim().isNotEmpty) item.title = title.trim();
     if (time != null) item.time = time.trim();
     save();
@@ -1348,8 +1342,7 @@ class Store extends ChangeNotifier {
       if (data['importantDays'] is List) {
         importantDays = (data['importantDays'] as List)
             .map(
-              (e) =>
-                  ImportantDay.fromJson(Map<String, dynamic>.from(e as Map)),
+              (e) => ImportantDay.fromJson(Map<String, dynamic>.from(e as Map)),
             )
             .toList();
       }
@@ -1471,9 +1464,7 @@ class Store extends ChangeNotifier {
     final needle = text.trim().toLowerCase();
     if (needle.isEmpty) return null;
     final candidates = tasks
-        .where(
-          (task) => !task.dropped && (!openOnly || !task.done),
-        )
+        .where((task) => !task.dropped && (!openOnly || !task.done))
         .toList();
     for (final task in candidates) {
       if (task.title.toLowerCase() == needle) return task;
@@ -1556,10 +1547,7 @@ class Store extends ChangeNotifier {
     // 改的是「重复定义」，顺手把今天及以后没完成的实例同步过去
     if (task.isRepeatDef) {
       for (final inst in tasks.where(
-        (x) =>
-            x.seriesId == task.id &&
-            !x.done &&
-            x.date.compareTo(today) >= 0,
+        (x) => x.seriesId == task.id && !x.done && x.date.compareTo(today) >= 0,
       )) {
         inst.title = task.title;
         inst.time = task.time;
@@ -1655,16 +1643,43 @@ class Store extends ChangeNotifier {
     return (note: '', review: '非常不错', say: '好哒，那本猫给你记下了。');
   }
 
+  /// 把这次任务相关专注里的查岗回答收成一句，写评价时当参考。
+  String _checkInReviewNote(Task t) {
+    final answers = <String>[];
+    final list =
+        sessions
+            .where(
+              (s) =>
+                  s.taskId == t.id || (s.taskId == null && s.title == t.title),
+            )
+            .toList()
+          ..sort((a, b) => a.startAt.compareTo(b.startAt));
+    for (final s in list) {
+      for (final c in s.checkIns) {
+        final a = (c['a'] ?? '').toString().trim();
+        if (a.isNotEmpty) answers.add(a);
+      }
+    }
+    if (answers.isEmpty) return '';
+    final recent = answers.length > 3
+        ? answers.sublist(answers.length - 3)
+        : answers;
+    final quoted = recent.map((a) => '「$a」').join('、');
+    return '\n查岗时你说过$quoted。';
+  }
+
   ({String note, String review, String say}) finishTask(
     Task t, {
     int? minutes,
   }) {
     final mins = minutes ?? t.focusMin;
     final v = _verdict(mins);
+    final checkInNote = _checkInReviewNote(t);
+    final review = checkInNote.isEmpty ? v.review : '${v.review}$checkInNote';
     t.status = 'done';
     t.doneAt = hm(DateTime.now());
     t.note = v.note;
-    t.review = v.review;
+    t.review = review;
     if (mins > 0) t.focusMin = mins;
     seq++;
     logs.add({
@@ -1676,7 +1691,7 @@ class Store extends ChangeNotifier {
       'min': mins,
     });
     save();
-    return v;
+    return (note: v.note, review: review, say: v.say);
   }
 
   void unfinish(Task t) {
@@ -1727,6 +1742,25 @@ class Store extends ChangeNotifier {
       s.segs.last[1] = now;
     }
     _persist(); // 心跳不 notify，避免每秒重建
+  }
+
+  /// 专注时随机查岗：先记下问题，用户不回也没关系。
+  void addFocusCheckIn(FocusSession s, String question) {
+    s.checkIns.add({
+      'at': DateTime.now().millisecondsSinceEpoch,
+      'q': question,
+      'a': '',
+    });
+    _persist();
+  }
+
+  /// 用户回答查岗：只留作之后写评价的参考，不自动判对错。
+  void answerFocusCheckIn(FocusSession s, String answer) {
+    final text = answer.trim();
+    if (text.isEmpty || s.checkIns.isEmpty) return;
+    s.checkIns.last['a'] = text;
+    s.checkIns.last['answeredAt'] = DateTime.now().millisecondsSinceEpoch;
+    save();
   }
 
   /// 按了暂停：把当前这一小段收尾，之后的时间不算进专注
